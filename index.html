@@ -133,6 +133,10 @@
     section.rGeu6w > div { opacity: 1 !important; transition: none; animation: none !important; }
   }
 
+  section#PBjdn8MCq6pQBXZt [aria-label="Video controls"] {
+    display: none !important;
+  }
+
   /* Prevent Canva's outer animation wrapper from clipping parallax/scaled portraits */
   .Zp7NQw { overflow: visible !important; }
   iframe[src*="rsvp-widget.html"] { border: 0 !important; }
@@ -302,6 +306,33 @@
       }
     }
 
+    function configureAutoplayVideo(video) {
+      if (video.dataset.gtAutoplayConfigured) return;
+      video.removeAttribute('controls');
+      video.controls = false;
+      video.autoplay = true;
+      video.muted = true;
+      video.defaultMuted = true;
+      video.loop = true;
+      video.playsInline = true;
+      video.setAttribute('autoplay', '');
+      video.setAttribute('muted', '');
+      video.setAttribute('loop', '');
+      video.setAttribute('playsinline', '');
+      video.dataset.gtAutoplayConfigured = '1';
+    }
+
+    function playVideo(video) {
+      var playback = video.play();
+      if (playback) {
+        playback.catch(function (error) {
+          if (error.name !== 'AbortError') {
+            console.warn('Video autoplay could not start:', error);
+          }
+        });
+      }
+    }
+
     function openMainInvitation() {
       if (unlocked) return;
       unlocked = true;
@@ -459,7 +490,7 @@
               v.setAttribute('src', v.dataset.gtSrc);
               v.load();
             }
-            v.play().catch(function () {});
+              playVideo(v);
           } else {
             v.pause();
           }
@@ -544,6 +575,9 @@
       if (mainFound.length) {
         sections = mainFound;
         mainFound.forEach(function (sec) {
+          if (sec.id === 'PBjdn8MCq6pQBXZt') {
+            sec.querySelectorAll('video').forEach(configureAutoplayVideo);
+          }
           if (!sec.dataset.gtObserved) {
             sec.dataset.gtObserved = '1';
             sec.querySelectorAll('img').forEach(function (img) {
@@ -576,6 +610,17 @@
         }
         fitResponsive();
         scheduleFade();
+      }
+
+      var coverSec = document.getElementById('PBwDXltMyPNgj5X8');
+      if (coverSec) {
+        coverSec.querySelectorAll('video').forEach(function (video) {
+          configureAutoplayVideo(video);
+          if (!unlocked && !video.dataset.gtCoverPlayAttempted) {
+            video.dataset.gtCoverPlayAttempted = '1';
+            playVideo(video);
+          }
+        });
       }
 
       var plaque = document.getElementById('LB5yw1qQmBbYlVGc');
