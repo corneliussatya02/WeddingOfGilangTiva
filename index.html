@@ -100,9 +100,13 @@
     box-sizing: border-box;
     padding: 0 !important;
   }
-  section.rGeu6w:not(#PBwDXltMyPNgj5X8) {
+  section#PBm0lJ9T5BWVnBKM {
     min-height: 100dvh !important;
     margin-bottom: 28px !important;
+  }
+  section.rGeu6w:not(#PBwDXltMyPNgj5X8):not(#PBm0lJ9T5BWVnBKM) {
+    min-height: 100dvh !important;
+    margin-bottom: 12px !important;
   }
   section.rGeu6w:last-of-type {
     margin-bottom: 0 !important;
@@ -134,7 +138,7 @@
     animation: gt-page-enter 0.55s ease-out;
   }
   section#PBm0lJ9T5BWVnBKM > div.gt-cover-zoom-out {
-    animation: gt-cover-zoom-out 2s ease-out;
+    animation: gt-cover-zoom-out 4s ease-out;
   }
   @keyframes gt-cover-zoom-out {
     from { opacity: 0; transform: scale(1.12); }
@@ -333,6 +337,7 @@
       video.setAttribute('muted', '');
       video.setAttribute('loop', '');
       video.setAttribute('playsinline', '');
+      video.setAttribute('webkit-playsinline', '');
       video.dataset.gtAutoplayConfigured = '1';
     }
 
@@ -345,6 +350,20 @@
           }
         });
       }
+    }
+
+    function animateFirstPage() {
+      var firstPageInner = sections[0] && sections[0].firstElementChild;
+      if (!firstPageInner || (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+      firstPageInner.classList.remove('gt-cover-zoom-out');
+      void firstPageInner.offsetWidth;
+      firstPageInner.classList.add('gt-cover-zoom-out');
+      firstPageInner.addEventListener('animationend', function onCoverZoomEnd(event) {
+        if (event.animationName !== 'gt-cover-zoom-out') return;
+        firstPageInner.classList.remove('gt-cover-zoom-out');
+        firstPageInner.removeEventListener('animationend', onCoverZoomEnd);
+        scheduleFade();
+      });
     }
 
     function openMainInvitation() {
@@ -360,18 +379,7 @@
         coverSec.querySelectorAll('video').forEach(function (v) { v.pause(); });
       }
 
-      var firstPageInner = sections[0] && sections[0].firstElementChild;
-      if (firstPageInner && (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
-        firstPageInner.classList.remove('gt-cover-zoom-out');
-        void firstPageInner.offsetWidth;
-        firstPageInner.classList.add('gt-cover-zoom-out');
-        firstPageInner.addEventListener('animationend', function onCoverZoomEnd(event) {
-          if (event.animationName !== 'gt-cover-zoom-out') return;
-          firstPageInner.classList.remove('gt-cover-zoom-out');
-          firstPageInner.removeEventListener('animationend', onCoverZoomEnd);
-          scheduleFade();
-        });
-      }
+      animateFirstPage();
 
       // Snap scroll container straight to #PBm0lJ9T5BWVnBKM (now the first section)
       var scroller = document.querySelector('.ZRRuDw');
@@ -389,11 +397,13 @@
 
     function goToPage(idx, instant) {
       if (!sections.length) return;
+      var wasUnlocked = unlocked;
       if (!unlocked) openMainInvitation();
       var target = Math.max(0, Math.min(sections.length - 1, idx));
       updatePager(target);
+      if (wasUnlocked && target === 0) animateFirstPage();
       var inner = sections[target].firstElementChild;
-      if (inner) {
+      if (inner && target !== 0) {
         inner.classList.remove('gt-page-enter');
         void inner.offsetWidth;
         inner.classList.add('gt-page-enter');
@@ -494,6 +504,7 @@
       });
 
       if (unlocked && bestIdx !== currentIdx) {
+        if (bestIdx === 0 && currentIdx > 0) animateFirstPage();
         updatePager(bestIdx);
       }
     }
@@ -650,6 +661,16 @@
             video.addEventListener('canplay', function () {
               if (!unlocked) playVideo(video);
             }, { once: true });
+            video.addEventListener('pause', function () {
+              if (!unlocked && document.visibilityState === 'visible') {
+                setTimeout(function () {
+                  if (!unlocked && video.paused && !video.ended) playVideo(video);
+                }, 150);
+              }
+            });
+            window.addEventListener('pageshow', function () {
+              if (!unlocked) playVideo(video);
+            });
             playVideo(video);
           }
         });
