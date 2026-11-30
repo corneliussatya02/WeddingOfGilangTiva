@@ -1,0 +1,260 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RSVP — Gilang &amp; Tiva</title>
+    <style>
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        background: #fcebce;
+        color: #12100e;
+        font-family:
+          system-ui,
+          -apple-system,
+          "Segoe UI",
+          Roboto,
+          sans-serif;
+        overflow-x: hidden;
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 14px;
+        padding: 6px 4px;
+        width: 100%;
+      }
+      label.field-label {
+        display: block;
+        font-size: 13px;
+        font-weight: 700;
+        color: #12100e;
+        margin-bottom: 6px;
+      }
+      input[type="text"],
+      textarea {
+        width: 100%;
+        background: rgba(255, 250, 240, 0.55);
+        border: 1.5px solid #9c8f7e;
+        border-radius: 6px;
+        padding: 9px 11px;
+        font: inherit;
+        font-size: 14px;
+        color: #12100e;
+        outline: none;
+        transition:
+          border-color 0.15s ease,
+          background 0.15s ease;
+      }
+      input[type="text"]:focus,
+      textarea:focus {
+        border-color: #961212;
+        background: #fffaf0;
+      }
+      textarea {
+        resize: none;
+        height: 68px;
+      }
+      .choices {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .choice-btn {
+        width: 100%;
+        text-align: left;
+        padding: 11px 13px;
+        background: #d8ccb8;
+        border: 1.5px solid transparent;
+        border-radius: 6px;
+        font: inherit;
+        font-size: 13.5px;
+        font-weight: 500;
+        color: #1f1b16;
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          border-color 0.15s ease;
+      }
+      .choice-btn:hover {
+        background: #cfc1a9;
+      }
+      .choice-btn.selected {
+        background: #c7b59a;
+        border-color: #961212;
+        font-weight: 700;
+      }
+      .submit-btn {
+        width: 100%;
+        padding: 11px 16px;
+        border: none;
+        border-radius: 999px;
+        background: #961212;
+        color: #12100e;
+        color: #fff5e6;
+        font: inherit;
+        font-size: 14px;
+        font-weight: 700;
+        cursor: pointer;
+        transition:
+          background 0.15s ease,
+          transform 0.1s ease;
+      }
+      .submit-btn:hover {
+        background: #740b0b;
+      }
+      .submit-btn:active {
+        transform: scale(0.98);
+      }
+      .note {
+        text-align: center;
+        font-size: 11px;
+        color: #5a4e43;
+        margin-top: -6px;
+      }
+      .done-box {
+        display: none;
+        text-align: center;
+        padding: 28px 14px;
+        background: rgba(255, 250, 240, 0.75);
+        border: 1.5px solid #961212;
+        border-radius: 10px;
+      }
+      .done-box h3 {
+        font-size: 16px;
+        color: #961212;
+        margin-bottom: 6px;
+      }
+      .done-box p {
+        font-size: 13px;
+        color: #3d342b;
+        margin-bottom: 14px;
+      }
+    </style>
+  </head>
+  <body>
+    <form id="rsvp-form">
+      <div>
+        <label class="field-label" for="guest-name">Your name</label>
+        <input
+          id="guest-name"
+          type="text"
+          required
+          placeholder="Enter your name"
+        />
+      </div>
+
+      <div>
+        <label class="field-label">Are you coming?</label>
+        <div class="choices" role="radiogroup" aria-label="Are you coming?">
+          <button
+            type="button"
+            class="choice-btn selected"
+            data-val="Absolutely, wouldn't miss it!"
+          >
+            Absolutely, wouldn&rsquo;t miss it!
+          </button>
+          <button
+            type="button"
+            class="choice-btn"
+            data-val="Can't make it this time."
+          >
+            Can&rsquo;t make it this time.
+          </button>
+        </div>
+      </div>
+
+      <div>
+        <label class="field-label" for="guest-msg"
+          >LEAVE A MESSAGE FOR THE COUPLE</label
+        >
+        <textarea id="guest-msg" placeholder="Write your wishes..."></textarea>
+      </div>
+
+      <button type="submit" class="submit-btn">RSVP now</button>
+      <p class="note">Confirmation opens WhatsApp with your response.</p>
+    </form>
+
+    <div class="done-box" id="done-box">
+      <h3>Thank you for your RSVP!</h3>
+      <p id="done-summary"></p>
+      <button
+        type="button"
+        class="submit-btn"
+        id="edit-btn"
+        style="max-width: 180px"
+      >
+        Edit RSVP
+      </button>
+    </div>
+
+    <script>
+      // Set nomor WhatsApp tujuan RSVP (format internasional tanpa +, contoh: '6281234567890')
+      const RSVP_WA_NUMBER = "082160609226";
+
+      const nameInput = document.getElementById("guest-name");
+      const msgInput = document.getElementById("guest-msg");
+      const form = document.getElementById("rsvp-form");
+      const doneBox = document.getElementById("done-box");
+      const doneSummary = document.getElementById("done-summary");
+
+      // Auto-fill guest name from parent page URL (?to=...)
+      try {
+        const parentSearch =
+          window.top.location.search || window.location.search;
+        const p = new URLSearchParams(parentSearch);
+        const guest = (
+          p.get("to") ||
+          p.get("tamu") ||
+          p.get("guest") ||
+          ""
+        ).trim();
+        if (guest) nameInput.value = guest.slice(0, 80);
+      } catch {}
+
+      let attendance = "Absolutely, wouldn't miss it!";
+      document.querySelectorAll(".choice-btn").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document
+            .querySelectorAll(".choice-btn")
+            .forEach((b) => b.classList.remove("selected"));
+          btn.classList.add("selected");
+          attendance = btn.dataset.val;
+        });
+      });
+
+      form.addEventListener("submit", (e) => {
+        e.preventDefault();
+        const name = nameInput.value.trim();
+        if (!name) return;
+        const msg = msgInput.value.trim();
+
+        const lines = [
+          "RSVP — The Wedding of Gilang & Tiva",
+          `Name: ${name}`,
+          `Attendance: ${attendance}`,
+          msg ? `Message: ${msg}` : null,
+        ].filter(Boolean);
+
+        const waUrl = `https://wa.me/${RSVP_WA_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
+        window.open(waUrl, "_blank", "noopener");
+
+        doneSummary.textContent = `${name} — ${attendance}`;
+        form.style.display = "none";
+        doneBox.style.display = "block";
+      });
+
+      document.getElementById("edit-btn").addEventListener("click", () => {
+        doneBox.style.display = "none";
+        form.style.display = "flex";
+      });
+    </script>
+  </body>
+</html>
