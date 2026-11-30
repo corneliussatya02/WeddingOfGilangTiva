@@ -119,11 +119,18 @@
     transition: opacity 0.22s ease-out;
     will-change: opacity;
   }
+  @keyframes gt-page-enter {
+    from { opacity: 0; transform: translateY(12px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  section.rGeu6w > div.gt-page-enter {
+    animation: gt-page-enter 0.55s ease-out;
+  }
   section#PBwDXltMyPNgj5X8 > div {
     opacity: 1;
   }
   @media (prefers-reduced-motion: reduce) {
-    section.rGeu6w > div { opacity: 1 !important; transition: none; }
+    section.rGeu6w > div { opacity: 1 !important; transition: none; animation: none !important; }
   }
 
   /* Prevent Canva's outer animation wrapper from clipping parallax/scaled portraits */
@@ -327,6 +334,18 @@
       if (!unlocked) openMainInvitation();
       var target = Math.max(0, Math.min(sections.length - 1, idx));
       updatePager(target);
+      var inner = sections[target].firstElementChild;
+      if (inner) {
+        inner.classList.remove('gt-page-enter');
+        void inner.offsetWidth;
+        inner.classList.add('gt-page-enter');
+        inner.addEventListener('animationend', function onPageEnter(event) {
+          if (event.animationName !== 'gt-page-enter') return;
+          inner.classList.remove('gt-page-enter');
+          inner.removeEventListener('animationend', onPageEnter);
+          scheduleFade();
+        });
+      }
       sections[target].scrollIntoView({ behavior: instant ? 'auto' : 'smooth', block: 'center' });
     }
 
