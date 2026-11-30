@@ -75,6 +75,7 @@
     scroll-snap-type: y proximity !important;
     scroll-behavior: smooth !important;
     -webkit-overflow-scrolling: touch;
+    background-color: #fcebce !important;
   }
   /* Lock on Cover Page 1 until Buka Undangan is tapped */
   html.gt-locked, body.gt-locked, html.gt-locked .ZRRuDw {
@@ -86,8 +87,7 @@
     display: none !important;
   }
 
-  /* Every Canva page fills 1 full viewport cleanly in normal document flow so Canva's entrance animations fire natively */
-  /* Auto height per section while keeping the exact tight per-page spacing */
+  /* Keep each page in its own viewport with a small gap before the next page. */
   section.rGeu6w {
     width: 100% !important;
     height: auto !important;
@@ -99,6 +99,13 @@
     scroll-snap-align: center;
     box-sizing: border-box;
     padding: 0 !important;
+  }
+  section.rGeu6w:not(#PBwDXltMyPNgj5X8) {
+    min-height: 100dvh !important;
+    margin-bottom: 28px !important;
+  }
+  section.rGeu6w:last-of-type {
+    margin-bottom: 0 !important;
   }
   section.rGeu6w > div {
     height: auto !important;
@@ -125,6 +132,13 @@
   }
   section.rGeu6w > div.gt-page-enter {
     animation: gt-page-enter 0.55s ease-out;
+  }
+  section#PBm0lJ9T5BWVnBKM > div.gt-cover-zoom-out {
+    animation: gt-cover-zoom-out 2s ease-out;
+  }
+  @keyframes gt-cover-zoom-out {
+    from { opacity: 0; transform: scale(1.12); }
+    to { opacity: 1; transform: scale(1); }
   }
   section#PBwDXltMyPNgj5X8 > div {
     opacity: 1;
@@ -344,6 +358,19 @@
       var coverSec = document.getElementById('PBwDXltMyPNgj5X8');
       if (coverSec) {
         coverSec.querySelectorAll('video').forEach(function (v) { v.pause(); });
+      }
+
+      var firstPageInner = sections[0] && sections[0].firstElementChild;
+      if (firstPageInner && (!window.matchMedia || !window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        firstPageInner.classList.remove('gt-cover-zoom-out');
+        void firstPageInner.offsetWidth;
+        firstPageInner.classList.add('gt-cover-zoom-out');
+        firstPageInner.addEventListener('animationend', function onCoverZoomEnd(event) {
+          if (event.animationName !== 'gt-cover-zoom-out') return;
+          firstPageInner.classList.remove('gt-cover-zoom-out');
+          firstPageInner.removeEventListener('animationend', onCoverZoomEnd);
+          scheduleFade();
+        });
       }
 
       // Snap scroll container straight to #PBm0lJ9T5BWVnBKM (now the first section)
@@ -618,6 +645,11 @@
           configureAutoplayVideo(video);
           if (!unlocked && !video.dataset.gtCoverPlayAttempted) {
             video.dataset.gtCoverPlayAttempted = '1';
+            video.preload = 'auto';
+            video.load();
+            video.addEventListener('canplay', function () {
+              if (!unlocked) playVideo(video);
+            }, { once: true });
             playVideo(video);
           }
         });
