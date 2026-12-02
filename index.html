@@ -691,6 +691,91 @@
           }
         }
 
+        function updateBirdDiagnostics() {
+          if (!document.body) return;
+          var badge = document.getElementById("gt-bird-debug");
+          if (!badge) {
+            badge = document.createElement("div");
+            badge.id = "gt-bird-debug";
+            badge.style.cssText =
+              "position:fixed;top:8px;left:8px;z-index:999999;background:rgba(0,0,0,.78);color:#fff;font:11px/1.3 monospace;padding:4px 7px;border-radius:4px;pointer-events:none;white-space:pre-wrap;";
+            document.body.appendChild(badge);
+          }
+
+          var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
+          var videos = birdBox ? birdBox.querySelectorAll("video") : [];
+          var lines = [];
+          if (!birdBox) {
+            lines.push("Bird: not mounted");
+          } else if (!videos.length) {
+            lines.push("Bird: no video");
+          } else {
+            videos.forEach(function (video, index) {
+              var mediaError = video.error ? video.error.code : "-";
+              var status = !video.paused && !video.ended
+                ? "PLAYING"
+                : video.dataset.gtDiagEverPlayed
+                  ? "PAUSED-AFTER-PLAY"
+                  : "PAUSED";
+              var hasSource = !!(
+                video.currentSrc ||
+                video.getAttribute("src") ||
+                video.querySelector("source[src]")
+              );
+              lines.push(
+                "V" +
+                  (index + 1) +
+                  " " +
+                  status +
+                  " rs:" +
+                  video.readyState +
+                  " t:" +
+                  video.currentTime.toFixed(1) +
+                  " src:" +
+                  (hasSource ? "Y" : "N") +
+                  " err:" +
+                  mediaError +
+                  " p:" +
+                  (video.dataset.gtPausedCount || "0"),
+              );
+            });
+          }
+
+          var text = lines.join("\n");
+          if (badge.firstChild) {
+            if (badge.firstChild.nodeValue !== text) {
+              badge.firstChild.nodeValue = text;
+            }
+          } else {
+            badge.appendChild(document.createTextNode(text));
+          }
+        }
+
+        function wireBirdVideoDiagnostics(video) {
+          if (video.dataset.gtDiagWired) return;
+          video.dataset.gtDiagWired = "1";
+          video.addEventListener("playing", function () {
+            video.dataset.gtDiagEverPlayed = "1";
+            updateBirdDiagnostics();
+          });
+          video.addEventListener("pause", function () {
+            if (video.dataset.gtDiagEverPlayed && !video.ended) {
+              video.dataset.gtPausedCount = String(
+                Number(video.dataset.gtPausedCount || 0) + 1,
+              );
+            }
+            updateBirdDiagnostics();
+          });
+          video.addEventListener("error", function () {
+            updateBirdDiagnostics();
+          });
+          ["loadedmetadata", "loadeddata", "canplay", "timeupdate"].forEach(
+            function (eventName) {
+              video.addEventListener(eventName, updateBirdDiagnostics);
+            },
+          );
+        }
+
         function forcePlayCoverVideos() {
           if (unlocked) return;
           var coverSec = document.getElementById("PBwDXltMyPNgj5X8");
@@ -700,10 +785,14 @@
           var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
           if (birdBox) {
             birdBox.querySelectorAll("video").forEach(function (video) {
+              wireBirdVideoDiagnostics(video);
               if (videos.indexOf(video) === -1) videos.push(video);
             });
           }
-          if (!videos.length) return;
+          if (!videos.length) {
+            updateBirdDiagnostics();
+            return;
+          }
 
           videos.forEach(function (video) {
             configureAutoplayVideo(video);
@@ -756,6 +845,7 @@
 
             if (video.paused) playVideo(video);
           });
+          updateBirdDiagnostics();
         }
 
         if (!window.__gtCoverUnlockListenerWired) {
@@ -1164,6 +1254,7 @@
 
         var hashHandled = false;
         function wireAll() {
+          updateBirdDiagnostics();
           var allFound = Array.prototype.slice.call(
             document.querySelectorAll("section.rGeu6w"),
           );
