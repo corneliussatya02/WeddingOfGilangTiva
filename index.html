@@ -691,6 +691,68 @@
           }
         }
 
+        function forcePlayCoverVideos() {
+          if (unlocked) return;
+          var coverSec = document.getElementById("PBwDXltMyPNgj5X8");
+          if (!coverSec) return;
+
+          coverSec.querySelectorAll("video").forEach(function (video) {
+            configureAutoplayVideo(video);
+            video.muted = true;
+            video.defaultMuted = true;
+            video.loop = true;
+            video.playsInline = true;
+            video.autoplay = true;
+            video.setAttribute("muted", "");
+            video.setAttribute("loop", "");
+            video.setAttribute("playsinline", "");
+            video.setAttribute("webkit-playsinline", "");
+            video.setAttribute("autoplay", "");
+
+            if (!video.dataset.gtCoverPauseGuard) {
+              video.dataset.gtCoverPauseGuard = "1";
+              video.addEventListener("canplay", function () {
+                if (!unlocked) playVideo(video);
+              });
+              video.addEventListener("pause", function () {
+                if (!unlocked && document.visibilityState === "visible") {
+                  setTimeout(function () {
+                    if (!unlocked && video.paused && !video.ended) {
+                      playVideo(video);
+                    }
+                  }, 120);
+                }
+              });
+            }
+
+            if (video.readyState === 0 && !video.dataset.gtCoverLoaded) {
+              video.dataset.gtCoverLoaded = "1";
+              video.preload = "auto";
+              video.load();
+            }
+
+            if (video.paused) playVideo(video);
+          });
+        }
+
+        if (!window.__gtCoverUnlockListenerWired) {
+          window.__gtCoverUnlockListenerWired = true;
+          ["touchstart", "pointerdown", "click"].forEach(function (evtName) {
+            document.addEventListener(evtName, forcePlayCoverVideos, {
+              passive: true,
+              capture: true,
+            });
+          });
+          window.addEventListener("pageshow", forcePlayCoverVideos, {
+            passive: true,
+          });
+          document.addEventListener("visibilitychange", function () {
+            if (document.visibilityState === "visible") {
+              forcePlayCoverVideos();
+            }
+          });
+        }
+
         function retryVisibleVideoPlayback() {
           var viewportHeight =
             (window.visualViewport && window.visualViewport.height) ||
@@ -1094,39 +1156,7 @@
 
           var coverSec = document.getElementById("PBwDXltMyPNgj5X8");
           if (coverSec) {
-            coverSec.querySelectorAll("video").forEach(function (video) {
-              configureAutoplayVideo(video);
-              if (!unlocked && !video.dataset.gtCoverPlayAttempted) {
-                video.dataset.gtCoverPlayAttempted = "1";
-                video.autoplay = true;
-                video.setAttribute("autoplay", "");
-                video.preload = "auto";
-                video.addEventListener(
-                  "canplay",
-                  function () {
-                    if (!unlocked) playVideo(video);
-                  },
-                  { once: true },
-                );
-                video.addEventListener("pause", function () {
-                  if (!unlocked && document.visibilityState === "visible") {
-                    setTimeout(function () {
-                      if (!unlocked && video.paused && !video.ended)
-                        playVideo(video);
-                    }, 150);
-                  }
-                });
-                window.addEventListener("pageshow", function () {
-                  if (!unlocked) playVideo(video);
-                });
-                document.addEventListener("visibilitychange", function () {
-                  if (!unlocked && document.visibilityState === "visible")
-                    playVideo(video);
-                });
-                video.load();
-                playVideo(video);
-              }
-            });
+            forcePlayCoverVideos();
           }
 
           var plaque = document.getElementById("LB5yw1qQmBbYlVGc");
