@@ -720,6 +720,20 @@
 
             if (!video.dataset.gtCoverPauseGuard) {
               video.dataset.gtCoverPauseGuard = "1";
+              video.addEventListener("loadedmetadata", function () {
+                if (
+                  video.currentTime === 0 &&
+                  isFinite(video.duration) &&
+                  video.duration > 0.1
+                ) {
+                  try {
+                    video.currentTime = 0.05;
+                  } catch (error) {
+                    console.warn("Video seek could not start:", error);
+                  }
+                }
+                if (!unlocked) playVideo(video);
+              });
               video.addEventListener("canplay", function () {
                 if (!unlocked) playVideo(video);
               });
