@@ -869,12 +869,14 @@
         function startCoverVideoPolling() {
           if (window.__gtCoverPollingStarted) return;
           window.__gtCoverPollingStarted = true;
+          window.dispatchEvent(new Event("resize"));
+          window.dispatchEvent(new Event("scroll"));
           var ticks = 0;
           var timer = window.setInterval(function () {
             ticks += 1;
             forcePlayCoverVideos();
-            if (unlocked || ticks >= 20) window.clearInterval(timer);
-          }, 300);
+            if (unlocked || ticks >= 60) window.clearInterval(timer);
+          }, 350);
         }
 
         if (document.readyState === "loading") {
