@@ -754,6 +754,17 @@
         document.addEventListener("visibilitychange", function () {
           if (document.visibilityState === "visible") scanBirdVideos();
         });
+        document.addEventListener(
+          "click",
+          function (event) {
+            var openButton = document.getElementById("LBCxTSQ68gBnGb3C");
+            if (!openButton || !openButton.contains(event.target)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            openMainInvitation();
+          },
+          true,
+        );
 
         function retryVisibleVideoPlayback() {
           var viewportHeight =
@@ -826,7 +837,6 @@
           root.classList.add("gt-opening");
           body.classList.add("gt-opening");
           if (coverSec) coverSec.classList.add("gt-zoom-out");
-          animateFirstPage();
 
           function finishOpening() {
             root.classList.remove("gt-locked", "gt-opening");
@@ -1201,20 +1211,6 @@
             span.id = "gt-plaque-name";
             span.textContent = guestName;
             plaque.appendChild(span);
-          }
-
-          var openBtn = document.getElementById("LBCxTSQ68gBnGb3C");
-          if (openBtn && !openBtn.dataset.gtWired) {
-            openBtn.dataset.gtWired = "1";
-            openBtn.addEventListener(
-              "click",
-              function (e) {
-                e.preventDefault();
-                e.stopPropagation();
-                openMainInvitation();
-              },
-              true,
-            );
           }
 
           attachCopy(
