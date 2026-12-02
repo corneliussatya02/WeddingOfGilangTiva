@@ -72,7 +72,7 @@
   ._4KoDHA > div:not(.ZRRuDw), .GSyGMg { display: none !important; }
   /* Canva scrolls inside .ZRRuDw, not window */
   .ZRRuDw {
-    scroll-snap-type: y proximity !important;
+    scroll-snap-type: y mandatory !important;
     scroll-behavior: smooth !important;
     -webkit-overflow-scrolling: touch;
     background-color: #fcebce !important;
@@ -97,6 +97,7 @@
     justify-content: center !important;
     align-items: center !important;
     scroll-snap-align: center;
+    scroll-snap-stop: always;
     box-sizing: border-box;
     padding: 0 !important;
   }
@@ -120,7 +121,7 @@
     margin-bottom: 0 !important;
   }
   section.rGeu6w > div {
-    height: auto !important;
+    height: auto;
     max-width: 100% !important;
   }
   section.rGeu6w:last-of-type {
@@ -130,6 +131,9 @@
     min-height: 100dvh !important;
     padding: 0 !important;
     scroll-snap-align: start;
+  }
+  html.gt-opened section.rGeu6w:not(#PBwDXltMyPNgj5X8) {
+    padding-bottom: 72px !important;
   }
 
   /* Gradual scroll-linked opacity transition */
@@ -343,12 +347,12 @@
       if (video.dataset.gtAutoplayConfigured) return;
       video.removeAttribute('controls');
       video.controls = false;
-      video.autoplay = true;
+      video.autoplay = false;
       video.muted = true;
       video.defaultMuted = true;
       video.loop = true;
       video.playsInline = true;
-      video.setAttribute('autoplay', '');
+      video.removeAttribute('autoplay');
       video.setAttribute('muted', '');
       video.setAttribute('loop', '');
       video.setAttribute('playsinline', '');
@@ -453,6 +457,10 @@
       var scroller = document.querySelector('.ZRRuDw');
       var vw = (scroller ? scroller.clientWidth : window.innerWidth) || window.innerWidth;
       var vh = (scroller ? scroller.clientHeight : window.innerHeight) || window.innerHeight;
+      var availableH = vh;
+      if (unlocked && pagerEl && pagerEl.classList.contains('visible')) {
+        availableH = Math.max(1, vh - pagerEl.offsetHeight - 24);
+      }
       document.querySelectorAll('section.rGeu6w').forEach(function (sec) {
         var inner = sec.firstElementChild;
         var canvas = sec.querySelector('._8jGYJw');
@@ -461,8 +469,8 @@
         var naturalH = parseFloat(canvas.style.height) || canvas.offsetHeight || 0;
         var scale = 1;
         if (naturalW > vw && vw > 0) scale = Math.min(scale, vw / naturalW);
-        if (sec.id === 'PBwDXltMyPNgj5X8' && naturalH > vh && vh > 0) {
-          scale = Math.min(scale, vh / naturalH);
+        if (naturalH > availableH && availableH > 0) {
+          scale = Math.min(scale, availableH / naturalH);
         }
         inner.style.zoom = '';
         if (scale < 0.999) {
@@ -541,13 +549,13 @@
 
         sec.querySelectorAll('video').forEach(function (v) {
           if (active) {
-            if (v.dataset.gtSrc && !v.getAttribute('src')) {
-              v.setAttribute('src', v.dataset.gtSrc);
-              v.load();
-            }
-              playVideo(v);
+            v.autoplay = true;
+            v.setAttribute('autoplay', '');
+            playVideo(v);
           } else {
             v.pause();
+            v.autoplay = false;
+            v.removeAttribute('autoplay');
           }
         });
 
@@ -623,14 +631,7 @@
     }
 
     var hashHandled = false;
-    function removeVideoControls() {
-      document.querySelectorAll('[aria-label="Video controls"], [aria-label="Play"], [aria-label="Pause"]').forEach(function (control) {
-        control.remove();
-      });
-    }
-
     function wireAll() {
-      removeVideoControls();
       var allFound = Array.prototype.slice.call(document.querySelectorAll('section.rGeu6w'));
       // Main invitation sections start at #PBm0lJ9T5BWVnBKM (exclude Cover #PBwDXltMyPNgj5X8)
       var mainFound = allFound.filter(function (s) { return s.id !== 'PBwDXltMyPNgj5X8'; });
@@ -651,11 +652,6 @@
             });
             sec.querySelectorAll('video').forEach(function (v) {
               v.setAttribute('preload', 'none');
-              var src = v.getAttribute('src');
-              if (src) {
-                v.dataset.gtSrc = src;
-                v.removeAttribute('src');
-              }
               v.pause();
             });
             sectionObserver.observe(sec);
@@ -678,6 +674,8 @@
           configureAutoplayVideo(video);
           if (!unlocked && !video.dataset.gtCoverPlayAttempted) {
             video.dataset.gtCoverPlayAttempted = '1';
+            video.autoplay = true;
+            video.setAttribute('autoplay', '');
             video.preload = 'auto';
             video.addEventListener('canplay', function () {
               if (!unlocked) playVideo(video);
