@@ -702,13 +702,52 @@
             document.body.appendChild(badge);
           }
 
+          function visibilitySummary(element) {
+            if (!element) return "missing";
+            var rect = element.getBoundingClientRect();
+            var blocker = "";
+            for (
+              var node = element;
+              node && node.nodeType === 1;
+              node = node.parentElement
+            ) {
+              var style = window.getComputedStyle(node);
+              if (style.display === "none") {
+                blocker = "display:none";
+              } else if (
+                style.visibility === "hidden" ||
+                style.visibility === "collapse"
+              ) {
+                blocker = "visibility:" + style.visibility;
+              } else if (Number(style.opacity) === 0) {
+                blocker = "opacity:0";
+              }
+              if (blocker) {
+                blocker +=
+                  "@" + (node.id ? "#" + node.id : node.tagName.toLowerCase());
+                break;
+              }
+            }
+            return (
+              (blocker || "visible") +
+              " " +
+              Math.round(rect.width) +
+              "x" +
+              Math.round(rect.height)
+            );
+          }
+
+          var cover = document.getElementById("PBwDXltMyPNgj5X8");
           var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
           var videos = birdBox ? birdBox.querySelectorAll("video") : [];
-          var lines = [];
+          var lines = [
+            "Cover: " + visibilitySummary(cover),
+            "Bird: " + visibilitySummary(birdBox),
+          ];
           if (!birdBox) {
-            lines.push("Bird: not mounted");
+            lines.push("Bird video: not mounted");
           } else if (!videos.length) {
-            lines.push("Bird: no video");
+            lines.push("Bird video: none");
           } else {
             videos.forEach(function (video, index) {
               var mediaError = video.error ? video.error.code : "-";
