@@ -303,8 +303,25 @@
         overflow: hidden !important;
         height: 100dvh !important;
       }
+      html.gt-opening .ZRRuDw {
+        scroll-snap-type: none !important;
+        scroll-behavior: auto !important;
+      }
       html.gt-opened section#PBwDXltMyPNgj5X8 {
         display: none !important;
+      }
+      html.gt-locked section#PBwDXltMyPNgj5X8 {
+        transform-origin: center center;
+        will-change: transform, opacity;
+        transition:
+          transform 3s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 2.6s ease-out;
+      }
+      html.gt-locked section#PBwDXltMyPNgj5X8.gt-zoom-out {
+        transform: scale(0.82) translateZ(0) !important;
+        opacity: 0 !important;
+        visibility: hidden !important;
+        pointer-events: none !important;
       }
 
       /* Keep each page in its own viewport with a small gap before the next page. */
@@ -375,13 +392,13 @@
       section.rGeu6w > div.gt-page-enter {
         animation: gt-page-enter 0.55s ease-out;
       }
-      section#PBm0lJ9T5BWVnBKM > div.gt-cover-zoom-out {
-        animation: gt-cover-zoom-out 4s ease-out;
+      section#PBm0lJ9T5BWVnBKM > div.gt-page-zoom-in {
+        animation: gt-page-zoom-in 3s cubic-bezier(0.22, 1, 0.36, 1);
       }
-      @keyframes gt-cover-zoom-out {
+      @keyframes gt-page-zoom-in {
         from {
           opacity: 0;
-          transform: scale(1.12);
+          transform: scale(1.06);
         }
         to {
           opacity: 1;
@@ -396,6 +413,9 @@
           opacity: 1 !important;
           transition: none;
           animation: none !important;
+        }
+        html.gt-locked section#PBwDXltMyPNgj5X8 {
+          transition: none;
         }
       }
 
@@ -767,17 +787,17 @@
               window.matchMedia("(prefers-reduced-motion: reduce)").matches)
           )
             return;
-          firstPageInner.classList.remove("gt-cover-zoom-out");
+          firstPageInner.classList.remove("gt-page-zoom-in");
           void firstPageInner.offsetWidth;
-          firstPageInner.classList.add("gt-cover-zoom-out");
+          firstPageInner.classList.add("gt-page-zoom-in");
           firstPageInner.addEventListener(
             "animationend",
-            function onCoverZoomEnd(event) {
-              if (event.animationName !== "gt-cover-zoom-out") return;
-              firstPageInner.classList.remove("gt-cover-zoom-out");
+            function onPageZoomEnd(event) {
+              if (event.animationName !== "gt-page-zoom-in") return;
+              firstPageInner.classList.remove("gt-page-zoom-in");
               firstPageInner.removeEventListener(
                 "animationend",
-                onCoverZoomEnd,
+                onPageZoomEnd,
               );
               scheduleFade();
             },
@@ -787,33 +807,68 @@
         function openMainInvitation() {
           if (unlocked) return;
           unlocked = true;
-          document.documentElement.classList.remove("gt-locked");
-          document.body.classList.remove("gt-locked");
-          document.documentElement.classList.add("gt-opened");
-
-          // Pause any cover video so it uses zero resources once hidden
+          var root = document.documentElement;
+          var body = document.body;
           var coverSec = document.getElementById("PBwDXltMyPNgj5X8");
-          if (coverSec) {
-            coverSec.querySelectorAll("video").forEach(function (v) {
-              v.pause();
-            });
-          }
+          var scroller = document.querySelector(".ZRRuDw");
+          var targetPage = sections[0];
+          var reduceMotion =
+            window.matchMedia &&
+            window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+          var startScroll = scroller ? scroller.scrollTop : 0;
+          var targetScroll =
+            scroller && targetPage
+              ? startScroll +
+                targetPage.getBoundingClientRect().top -
+                scroller.getBoundingClientRect().top
+              : startScroll;
 
+          root.classList.add("gt-opening");
+          body.classList.add("gt-opening");
+          if (coverSec) coverSec.classList.add("gt-zoom-out");
           animateFirstPage();
 
-          // Snap scroll container straight to #PBm0lJ9T5BWVnBKM (now the first section)
-          var scroller = document.querySelector(".ZRRuDw");
-          if (scroller) scroller.scrollTop = 0;
-          window.scrollTo(0, 0);
-
-          updatePager(0);
-          scheduleFade();
-          setTimeout(function () {
-            if (sections[0])
-              sections[0].scrollIntoView({ behavior: "auto", block: "start" });
+          function finishOpening() {
+            root.classList.remove("gt-locked", "gt-opening");
+            body.classList.remove("gt-locked", "gt-opening");
+            root.classList.add("gt-opened");
+            if (scroller) scroller.scrollTop = 0;
+            if (coverSec) {
+              coverSec.querySelectorAll("video").forEach(function (video) {
+                video.pause();
+              });
+            }
+            updatePager(0);
             fitResponsive();
             scheduleFade();
-          }, 30);
+            setTimeout(function () {
+              if (sections[0]) {
+                sections[0].scrollIntoView({
+                  behavior: "auto",
+                  block: "start",
+                });
+              }
+              fitResponsive();
+              scheduleFade();
+            }, 30);
+          }
+
+          if (reduceMotion || !scroller || !targetPage) {
+            finishOpening();
+            return;
+          }
+
+          var startTime = null;
+          function scrollToFirstPage(timestamp) {
+            if (startTime === null) startTime = timestamp;
+            var progress = Math.min((timestamp - startTime) / 3000, 1);
+            var eased = 1 - Math.pow(1 - progress, 3);
+            scroller.scrollTop =
+              startScroll + (targetScroll - startScroll) * eased;
+            if (progress < 1) requestAnimationFrame(scrollToFirstPage);
+            else finishOpening();
+          }
+          requestAnimationFrame(scrollToFirstPage);
         }
 
         function goToPage(idx, instant) {
