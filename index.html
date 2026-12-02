@@ -690,6 +690,9 @@
             window.addEventListener('pageshow', function () {
               if (!unlocked) playVideo(video);
             });
+            document.addEventListener('visibilitychange', function () {
+              if (!unlocked && document.visibilityState === 'visible') playVideo(video);
+            });
             video.load();
             playVideo(video);
           }
