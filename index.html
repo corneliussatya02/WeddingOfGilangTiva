@@ -694,9 +694,18 @@
         function forcePlayCoverVideos() {
           if (unlocked) return;
           var coverSec = document.getElementById("PBwDXltMyPNgj5X8");
-          if (!coverSec) return;
+          var videos = coverSec
+            ? Array.prototype.slice.call(coverSec.querySelectorAll("video"))
+            : [];
+          var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
+          if (birdBox) {
+            birdBox.querySelectorAll("video").forEach(function (video) {
+              if (videos.indexOf(video) === -1) videos.push(video);
+            });
+          }
+          if (!videos.length) return;
 
-          coverSec.querySelectorAll("video").forEach(function (video) {
+          videos.forEach(function (video) {
             configureAutoplayVideo(video);
             video.muted = true;
             video.defaultMuted = true;
@@ -752,6 +761,26 @@
             }
           });
         }
+
+        function startCoverVideoPolling() {
+          if (window.__gtCoverPollingStarted) return;
+          window.__gtCoverPollingStarted = true;
+          var ticks = 0;
+          var timer = window.setInterval(function () {
+            ticks += 1;
+            forcePlayCoverVideos();
+            if (unlocked || ticks >= 20) window.clearInterval(timer);
+          }, 300);
+        }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", startCoverVideoPolling, {
+            once: true,
+          });
+        } else {
+          startCoverVideoPolling();
+        }
+        window.addEventListener("load", forcePlayCoverVideos);
 
         function retryVisibleVideoPlayback() {
           var viewportHeight =
@@ -1154,35 +1183,7 @@
             scheduleFade();
           }
 
-          var coverSec = document.getElementById("PBwDXltMyPNgj5X8");
-          if (coverSec) {
-            forcePlayCoverVideos();
-          }
-
-          var targetBird = document.getElementById("LBPBBhV3H1lK4FHM");
-          var birdDebug = document.getElementById("gt-bird-debug");
-          if (!birdDebug) {
-            birdDebug = document.createElement("div");
-            birdDebug.id = "gt-bird-debug";
-            birdDebug.style.cssText =
-              "position:fixed;top:8px;left:8px;z-index:999999;background:rgba(0,0,0,.78);color:#fff;font:11px/1.3 monospace;padding:4px 7px;border-radius:4px;pointer-events:none;";
-            document.body.appendChild(birdDebug);
-          }
-          var birdDebugText = "Bird: not mounted";
-          if (targetBird) {
-            birdDebugText =
-              "Bird V:" +
-              targetBird.querySelectorAll("video").length +
-              " C:" +
-              targetBird.querySelectorAll("canvas").length +
-              " I:" +
-              targetBird.querySelectorAll("img").length +
-              " S:" +
-              targetBird.querySelectorAll("svg").length;
-          }
-          if (birdDebug.textContent !== birdDebugText) {
-            birdDebug.textContent = birdDebugText;
-          }
+          forcePlayCoverVideos();
 
           var plaque = document.getElementById("LB5yw1qQmBbYlVGc");
           if (plaque && !document.getElementById("gt-plaque-name")) {
