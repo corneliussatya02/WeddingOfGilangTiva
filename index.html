@@ -435,8 +435,27 @@
         transform-origin: center;
         will-change: transform, opacity;
       }
+      @keyframes gt-jam-focus-enter {
+        from {
+          opacity: 0;
+          filter: blur(7px);
+        }
+        to {
+          opacity: 1;
+          filter: blur(0);
+        }
+      }
+      #gt-jam-artwork.gt-jam-enter {
+        animation: gt-jam-focus-enter 0.7s
+          cubic-bezier(0.22, 0.75, 0.25, 1) both;
+        will-change: opacity, filter;
+      }
       @media (max-width: 600px) {
         section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
+          animation-duration: 0.75s;
+          animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        #gt-jam-artwork.gt-jam-enter {
           animation-duration: 0.75s;
           animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
         }
@@ -469,6 +488,11 @@
         section.rGeu6w > div {
           opacity: 1 !important;
           transition: none;
+          animation: none !important;
+        }
+        #gt-jam-artwork.gt-jam-enter {
+          opacity: 1;
+          filter: none;
           animation: none !important;
         }
         html.gt-locked section#PBwDXltMyPNgj5X8 {
@@ -900,26 +924,31 @@
           else window.setTimeout(finishOpening, 3000);
         }
 
+        var pageEntryTimers = new WeakMap();
         function animatePageEntry(section) {
           var inner = section.firstElementChild;
           if (!inner) return;
-          var animationName =
+          var jamArtwork =
             section.id === "PBjdn8MCq6pQBXZt"
-              ? "gt-page-seven-enter"
-              : "gt-page-enter";
+              ? section.querySelector("#gt-jam-artwork")
+              : null;
+          var previousTimer = pageEntryTimers.get(inner);
+          if (previousTimer) clearTimeout(previousTimer);
           inner.classList.remove("gt-page-enter");
+          if (jamArtwork) jamArtwork.classList.remove("gt-jam-enter");
           void inner.offsetWidth;
           inner.classList.add("gt-page-enter");
-          inner.addEventListener("animationend", function onPageEnter(event) {
-            if (
-              event.target !== inner ||
-              event.animationName !== animationName
-            )
-              return;
+          if (jamArtwork) jamArtwork.classList.add("gt-jam-enter");
+          var duration =
+            parseFloat(getComputedStyle(inner).animationDuration) * 1000;
+          var timer = setTimeout(function () {
+            if (pageEntryTimers.get(inner) !== timer) return;
             inner.classList.remove("gt-page-enter");
-            inner.removeEventListener("animationend", onPageEnter);
+            if (jamArtwork) jamArtwork.classList.remove("gt-jam-enter");
+            pageEntryTimers.delete(inner);
             scheduleFade();
-          });
+          }, duration + 40);
+          pageEntryTimers.set(inner, timer);
         }
 
         function goToPage(idx, instant) {
