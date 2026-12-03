@@ -114,18 +114,11 @@
       content="Minggu, 3 Januari 2027 • Balai Desa Kelurahan Loano, Purworejo"
     />
     <meta property="og:type" content="website" />
-    <link
-      rel="shortcut icon"
-      href="_assets/images/2d0b56e7e51cf11036ad8734bdb67e2d.png"
-    />
-    <link
-      rel="icon"
-      href="_assets/images/e53c4bd8da5e491d9ab09e7cf0daf874.png"
-      sizes="192x192"
-    />
+    <link rel="shortcut icon" href="_assets/media/background.png" />
+    <link rel="icon" href="_assets/media/background.png" sizes="192x192" />
     <link
       rel="apple-touch-icon"
-      href="_assets/images/725b756a69a7d4c235070e51acd85560.png"
+      href="_assets/media/background.png"
       sizes="180x180"
     />
     <script nonce="51f00e0e-510f-4078-9be4-da23ea85566b">
@@ -342,9 +335,7 @@
         opacity: 0 !important;
         pointer-events: none !important;
       }
-      html.gt-locked
-        section#PBwDXltMyPNgj5X8.gt-zoom-out
-        ._8jGYJw {
+      html.gt-locked section#PBwDXltMyPNgj5X8.gt-zoom-out ._8jGYJw {
         -webkit-mask-image: linear-gradient(
           to right,
           transparent 0%,
@@ -462,6 +453,36 @@
         display: none !important;
       }
 
+      #LBPBBhV3H1lK4FHM .Izwocg > .jXCxjw {
+        visibility: hidden !important;
+      }
+      #LBPBBhV3H1lK4FHM .gt-bird-animation {
+        position: absolute !important;
+        inset: 0 !important;
+        z-index: 10 !important;
+        display: block !important;
+        width: 100% !important;
+        height: 100% !important;
+        object-fit: fill !important;
+        pointer-events: none !important;
+      }
+      #PBcPVZxL1ZdlDyfX img[src*="1337c8b8c122d1d3efe1637355467477"] {
+        transform: translateY(-12px) scale(0.9);
+        transform-origin: center;
+      }
+      #PBcPVZxL1ZdlDyfX img[src*="ef17fc6a96cb4a0074a9bfa70ae43a5c"] {
+        transform: translateY(-12px) scale(0.9);
+        transform-origin: center;
+      }
+      @media (max-width: 600px) {
+        #PBcPVZxL1ZdlDyfX img[src*="1337c8b8c122d1d3efe1637355467477"] {
+          transform: translate(-10px, -13px) scale(0.8);
+        }
+        #PBcPVZxL1ZdlDyfX img[src*="ef17fc6a96cb4a0074a9bfa70ae43a5c"] {
+          transform: translate(10px, -13px) scale(0.8);
+        }
+      }
+
       .Zp7NQw {
         overflow: visible !important;
       }
@@ -491,7 +512,6 @@
         text-overflow: ellipsis;
         white-space: nowrap;
       }
-      /* Keep Buka Undangan button permanently visible while on Cover */
       #LBCxTSQ68gBnGb3C,
       #LBCxTSQ68gBnGb3C *,
       #LB7JDR4bbhvhGqfB,
@@ -741,87 +761,30 @@
           }
         }
 
-        function playBirdVideo(video) {
-          video.muted = true;
-          video.defaultMuted = true;
-          video.playsInline = true;
-          video.autoplay = true;
-          video.loop = true;
-          video.setAttribute("muted", "");
-          video.setAttribute("playsinline", "");
-          video.setAttribute("webkit-playsinline", "");
-          video.setAttribute("autoplay", "");
-          video.setAttribute("loop", "");
-
-          if (!video.dataset.gtWired) {
-            video.dataset.gtWired = "1";
-            video.addEventListener(
-              "loadeddata",
-              function () {
-                if (!unlocked && video.paused) playVideo(video);
-              },
-              { once: true },
-            );
-          }
-
-          if (!unlocked && video.paused) playVideo(video);
-        }
-        function playBirdVideo(video) {
-          if (!video) return;
-          video.muted = true;
-          video.defaultMuted = true;
-          video.playsInline = true;
-          video.autoplay = true;
-          video.loop = true;
-          video.setAttribute("muted", "");
-          video.setAttribute("playsinline", "");
-          video.setAttribute("webkit-playsinline", "");
-          video.setAttribute("autoplay", "");
-          video.setAttribute("loop", "");
-
-          if (!video.dataset.gtWired) {
-            video.dataset.gtWired = "1";
-            video.addEventListener(
-              "loadeddata",
-              function () {
-                if (
-                  !unlocked &&
-                  video.paused &&
-                  typeof playVideo === "function"
-                ) {
-                  playVideo(video);
-                }
-              },
-              { once: true },
-            );
-          }
-
-          if (!unlocked && video.paused && typeof playVideo === "function") {
-            playVideo(video);
-          }
-        }
-
         function scanBirdVideos() {
           if (unlocked) return;
           var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
           if (!birdBox) return;
+          var stage = birdBox.querySelector(".Izwocg");
+          if (!stage) return;
 
-          birdBox
-            .querySelectorAll("video.gt-custom-bird")
-            .forEach(function (v) {
-              v.pause();
-              v.remove();
-            });
+          stage.querySelectorAll("video").forEach(function (video) {
+            video.pause();
+            video.autoplay = false;
+            video.removeAttribute("autoplay");
+            video.setAttribute("preload", "none");
+          });
+          if (stage.querySelector(".gt-bird-animation")) return;
 
-          birdBox.querySelectorAll("video").forEach(playBirdVideo);
+          var animation = document.createElement("img");
+          animation.className = "gt-bird-animation";
+          animation.src = "assets/anim-twoswallows.gif";
+          animation.alt = "";
+          animation.setAttribute("aria-hidden", "true");
+          animation.setAttribute("draggable", "false");
+          stage.appendChild(animation);
         }
 
-        ["touchstart", "pointerdown", "click"].forEach(function (eventName) {
-          document.addEventListener(eventName, scanBirdVideos, {
-            passive: true,
-            capture: true,
-          });
-        });
         window.addEventListener("pageshow", scanBirdVideos, { passive: true });
         document.addEventListener("visibilitychange", function () {
           if (document.visibilityState === "visible") scanBirdVideos();
