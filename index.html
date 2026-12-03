@@ -430,8 +430,7 @@
         }
       }
       section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
-        animation: gt-page-seven-enter 1.5s cubic-bezier(0.22, 0.75, 0.25, 1)
-          both;
+        animation: gt-page-seven-enter 2s cubic-bezier(0.22, 0.75, 0.25, 1) both;
         transform-origin: center;
         will-change: transform, opacity;
       }
@@ -448,7 +447,7 @@
       }
       @media (max-width: 600px) {
         section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
-          animation-duration: 1.5s;
+          animation-duration: 2.5s;
           animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
         }
         @keyframes gt-page-seven-enter {
@@ -970,10 +969,7 @@
           if (isPageSeven && !instant && !isVisible) {
             targetSection.dataset.gtPage7AnimationState = "inactive";
           }
-          if (
-            target !== 0 &&
-            (!isPageSeven || instant || isVisible)
-          ) {
+          if (target !== 0 && (!isPageSeven || instant || isVisible)) {
             animatePageEntry(targetSection);
           }
           targetSection.scrollIntoView({
@@ -1293,8 +1289,7 @@
 
           var viewBoxWidth = 473.25;
           var viewBoxHeight = 217.5;
-          var artworkWidth =
-            (timeRect.width / scale) * (viewBoxWidth / 437);
+          var artworkWidth = (timeRect.width / scale) * (viewBoxWidth / 437);
           var artworkHeight = artworkWidth * (viewBoxHeight / viewBoxWidth);
           var dividerRect = Array.prototype.slice
             .call(canvas.querySelectorAll("img"))
