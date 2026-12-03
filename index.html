@@ -435,20 +435,11 @@
         transform-origin: center;
         will-change: transform, opacity;
       }
-      @keyframes gt-jam-focus-enter {
-        from {
-          opacity: 0;
-          filter: blur(7px);
-        }
-        to {
-          opacity: 1;
-          filter: blur(0);
-        }
-      }
       #gt-jam-artwork.gt-jam-enter {
-        animation: gt-jam-focus-enter 0.7s
+        animation: gt-page-seven-enter 0.7s
           cubic-bezier(0.22, 0.75, 0.25, 1) both;
-        will-change: opacity, filter;
+        transform-origin: center;
+        will-change: transform, opacity;
       }
       @media (max-width: 600px) {
         section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
@@ -492,7 +483,6 @@
         }
         #gt-jam-artwork.gt-jam-enter {
           opacity: 1;
-          filter: none;
           animation: none !important;
         }
         html.gt-locked section#PBwDXltMyPNgj5X8 {
