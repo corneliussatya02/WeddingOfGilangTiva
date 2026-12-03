@@ -376,6 +376,7 @@
       section#PBm0lJ9T5BWVnBKM {
         min-height: 100dvh !important;
         margin-bottom: 28px !important;
+        scroll-snap-align: start;
       }
       section.rGeu6w:not(#PBwDXltMyPNgj5X8):not(#PBm0lJ9T5BWVnBKM) {
         min-height: 100dvh !important;
@@ -424,6 +425,10 @@
       html.gt-opened section.gt-first-page * {
         animation: none !important;
         transition: none !important;
+      }
+      html.gt-opening section.gt-first-page > div,
+      html.gt-opened section.gt-first-page > div {
+        transition: opacity 0.55s ease-out !important;
       }
       section#PBwDXltMyPNgj5X8 > div {
         opacity: 1;
@@ -857,16 +862,6 @@
             updatePager(0);
             fitResponsive();
             scheduleFade();
-            setTimeout(function () {
-              if (sections[0]) {
-                sections[0].scrollIntoView({
-                  behavior: "auto",
-                  block: "start",
-                });
-              }
-              fitResponsive();
-              scheduleFade();
-            }, 30);
           }
 
           if (reduceMotion) finishOpening();
@@ -997,7 +992,7 @@
             var inner = sec.firstElementChild;
             if (!inner) return;
             if (!unlocked && idx === 0) {
-              inner.style.opacity = "1";
+              inner.style.opacity = "0";
               return;
             }
             var rect = sec.getBoundingClientRect();
@@ -1154,7 +1149,8 @@
           });
         }
 
-        var hashHandled = false;
+        var hashHandled =
+          !window.location.hash || window.location.hash.length <= 1;
         function wireAll() {
           var allFound = Array.prototype.slice.call(
             document.querySelectorAll("section.rGeu6w"),
