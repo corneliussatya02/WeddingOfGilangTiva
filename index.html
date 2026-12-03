@@ -706,37 +706,8 @@
             });
           }
         }
-        var BIRD_VIDEO_SRC =
-          "_assets/video/b9a5f56af3d664f512d8db0b98c740aa.mp4";
-        var birdObserver = null;
-
-        function ensureBirdVideoElement(birdBox) {
-          var existingVideos = birdBox.querySelectorAll(
-            "video:not(.gt-custom-bird)",
-          );
-          existingVideos.forEach(function (v) {
-            v.pause();
-            v.remove();
-          });
-
-          var customVideo = birdBox.querySelector("video.gt-custom-bird");
-          if (customVideo) return customVideo;
-
-          var v = document.createElement("video");
-          v.className = "gt-custom-bird";
-          v.src = BIRD_VIDEO_SRC;
-          v.preload = "auto";
-          v.disablePictureInPicture = true;
-          v.style.cssText =
-            "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:5;";
-
-          var innerWrap = birdBox.querySelector(".RDErXw") || birdBox;
-          innerWrap.appendChild(v);
-          return v;
-        }
 
         function playBirdVideo(video) {
-          if (!video) return;
           video.muted = true;
           video.defaultMuted = true;
           video.playsInline = true;
@@ -761,51 +732,102 @@
 
           if (!unlocked && video.paused) playVideo(video);
         }
+        function playBirdVideo(video) {
+          if (!video) return;
+          video.muted = true;
+          video.defaultMuted = true;
+          video.playsInline = true;
+          video.autoplay = true;
+          video.loop = true;
+          video.setAttribute("muted", "");
+          video.setAttribute("playsinline", "");
+          video.setAttribute("webkit-playsinline", "");
+          video.setAttribute("autoplay", "");
+          video.setAttribute("loop", "");
 
-        function scanBirdVideos() {
-          if (unlocked) {
-            if (birdObserver) {
-              birdObserver.disconnect();
-              birdObserver = null;
-            }
-            return;
+          if (!video.dataset.gtWired) {
+            video.dataset.gtWired = "1";
+            video.addEventListener(
+              "loadeddata",
+              function () {
+                if (
+                  !unlocked &&
+                  video.paused &&
+                  typeof playVideo === "function"
+                ) {
+                  playVideo(video);
+                }
+              },
+              { once: true },
+            );
           }
 
+          if (!unlocked && video.paused && typeof playVideo === "function") {
+            playVideo(video);
+          }
+        }
+
+        function scanBirdVideos() {
+          if (unlocked) return;
           var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
           if (!birdBox) return;
 
-          var video = ensureBirdVideoElement(birdBox);
-          playBirdVideo(video);
+          birdBox
+            .querySelectorAll(");
 
-          if (video && birdObserver) {
-            birdObserver.disconnect();
-            birdObserver = null;
-          }
+          birdBox.querySelectorAll("video").forEach(playBirdVideo);
         }
 
-        function startBirdWatcher() {
-          scanBirdVideos();
-          if (unlocked || !window.MutationObserver || birdObserver) return;
-
-          var root = document.body || document.documentElement;
-          if (!root) return;
-
-          birdObserver = new MutationObserver(function () {
-            scanBirdVideos();
+        ["touchstart", "pointerdown", "click"].forEach(function (eventName) {
+          document.addEventListener(eventName, scanBirdVideos, {
+            passive: true,
+            capture: true,
           });
-          birdObserver.observe(root, { childList: true, subtree: true });
-        }
+        });
+        window.addEventListener("pageshow", scanBirdVideos, { passive: true });
+        document.addEventListener("visibilitychange", function () {
+          if (document.visibilityState === "visible") scanBirdVideos();
+        });
 
-        if (document.readyState === "loading") {
-          document.addEventListener("DOMContentLoaded", startBirdWatcher, {
-            once: true,
-          });
-        } else {
-          startBirdWatcher();
+        window.addEventListener(
+          "click",
+          function (event) {
+            var openButton = document.getElementById("LBCxTSQ68gBnGb3C");
+            if (!openButton || !openButton.contains(event.target)) return;
+            event.preventDefault();
+            event.stopImmediatePropagation();
+            if (typeof openMainInvitation === "function") {
+              openMainInvitation();
+            }
+          },
+          true,
+        );
+
+        function retryVisibleVideoPlayback() {
+          var viewportHeight =
+            (window.visualViewport && window.visualViewport.height) ||
+            window.innerHeight;
+          var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
+          document
+            .querySelectorAll("section.rGeu6w video")
+            .forEach(function (video) {
+              if (birdBox && birdBox.contains(video)) return;
+              var rect = video.getBoundingClientRect();
+              if (
+                video.paused &&
+                rect.bottom > 0 &&
+                rect.top < viewportHeight
+              ) {
+                video.muted = true;
+                video.removeAttribute("controls");
+                video.controls = false;
+                if (typeof playVideo === "function") {
+                  playVideo(video);
+                }
+              }
+            });
         }
-        window.addEventListener("load", startBirdWatcher, { passive: true });
         document.addEventListener("click", retryVisibleVideoPlayback, true);
-
         function openMainInvitation() {
           if (unlocked) return;
           unlocked = true;
