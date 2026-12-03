@@ -1164,10 +1164,28 @@
             .filter(function (p) {
               return p.textContent.trim() === "13.00–14.00 WIB";
             });
-          if (!labels.length || !times.length) return;
+          var akadLabels = Array.prototype.slice
+            .call(section.querySelectorAll("p"))
+            .filter(function (p) {
+              return p.textContent.trim().toLowerCase() === "akad nikah";
+            });
+          var akadTimes = Array.prototype.slice
+            .call(section.querySelectorAll("p"))
+            .filter(function (p) {
+              return p.textContent.trim() === "11.00 WIB";
+            });
+          if (
+            !labels.length ||
+            !times.length ||
+            !akadLabels.length ||
+            !akadTimes.length
+          )
+            return;
 
           var labelRect = labels[0].getBoundingClientRect();
           var timeRect = times[0].getBoundingClientRect();
+          var akadLabelRect = akadLabels[0].getBoundingClientRect();
+          var akadTimeRect = akadTimes[0].getBoundingClientRect();
           var canvasRect = canvas.getBoundingClientRect();
           var canvasWidth =
             parseFloat(canvas.style.width) || canvas.offsetWidth;
@@ -1179,17 +1197,39 @@
           var artworkWidth =
             (timeRect.width / scale) * (viewBoxWidth / 437);
           var artworkHeight = artworkWidth * (viewBoxHeight / viewBoxWidth);
-          var textCenterX = 19.5 + 437 / 2;
-          var columnCenterX =
-            (timeRect.left + timeRect.width / 2 - canvasRect.left) / scale;
+          var dividerRect = Array.prototype.slice
+            .call(canvas.querySelectorAll("img"))
+            .map(function (image) {
+              return image.getBoundingClientRect();
+            })
+            .find(function (rect) {
+              return (
+                rect.width < 3 &&
+                rect.height > labelRect.height &&
+                rect.left > Math.max(akadLabelRect.right, akadTimeRect.right) &&
+                rect.right < Math.min(labelRect.left, timeRect.left) &&
+                rect.top <= labelRect.top &&
+                rect.bottom >= timeRect.bottom
+              );
+            });
+          var akadCenterX =
+            (akadLabelRect.left +
+              akadLabelRect.width / 2 +
+              akadTimeRect.left +
+              akadTimeRect.width / 2) /
+            2;
+          var columnCenterX = dividerRect
+            ? 2 * (dividerRect.left + dividerRect.width / 2) - akadCenterX
+            : timeRect.left + timeRect.width / 2;
+          var artworkTextCenterX = 17 + 437 / 2;
           var artwork = document.createElement("div");
           artwork.id = "gt-jam-artwork";
           artwork.setAttribute("aria-hidden", "true");
           artwork.style.cssText =
             "position:absolute;z-index:1000;pointer-events:none;" +
             "left:" +
-            (columnCenterX -
-              (artworkWidth * textCenterX) / viewBoxWidth) +
+            ((columnCenterX - canvasRect.left) / scale -
+              (artworkWidth * artworkTextCenterX) / viewBoxWidth) +
             "px;top:" +
             ((labelRect.top - canvasRect.top) / scale -
               (artworkHeight * 35.7) / viewBoxHeight) +
