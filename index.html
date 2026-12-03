@@ -903,13 +903,17 @@
         function animatePageEntry(section) {
           var inner = section.firstElementChild;
           if (!inner) return;
+          var animationName =
+            section.id === "PBjdn8MCq6pQBXZt"
+              ? "gt-page-seven-enter"
+              : "gt-page-enter";
           inner.classList.remove("gt-page-enter");
           void inner.offsetWidth;
           inner.classList.add("gt-page-enter");
           inner.addEventListener("animationend", function onPageEnter(event) {
             if (
               event.target !== inner ||
-              event.animationName !== "gt-page-enter"
+              event.animationName !== animationName
             )
               return;
             inner.classList.remove("gt-page-enter");
@@ -1296,6 +1300,12 @@
           image.style.cssText = "display:block;width:100%;height:100%";
           artwork.appendChild(image);
           canvas.appendChild(artwork);
+          if (
+            section.dataset.gtPage7AnimationState === "active" ||
+            currentIdx === sections.indexOf(section)
+          ) {
+            animatePageEntry(section);
+          }
         }
 
         var hashHandled =
@@ -1323,16 +1333,19 @@
               }
             });
 
+            var initialPage = null;
             if (!hashHandled && unlocked && sections.length > 0) {
               hashHandled = true;
               var hashId = window.location.hash.slice(1);
               var matchIdx = sections.findIndex(function (s) {
                 return s.id === hashId;
               });
-              goToPage(matchIdx >= 0 ? matchIdx : 0, true);
+              initialPage = matchIdx >= 0 ? matchIdx : 0;
+              updatePager(initialPage);
             }
             fitResponsive();
             installJamArtwork();
+            if (initialPage !== null) goToPage(initialPage, true);
             scheduleFade();
           }
 
