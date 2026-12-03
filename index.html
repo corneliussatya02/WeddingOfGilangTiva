@@ -430,24 +430,25 @@
         }
       }
       section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
-        animation: gt-page-seven-enter 0.7s cubic-bezier(0.22, 0.75, 0.25, 1)
+        animation: gt-page-seven-enter 1.5s cubic-bezier(0.22, 0.75, 0.25, 1)
           both;
         transform-origin: center;
         will-change: transform, opacity;
       }
-      #gt-jam-artwork.gt-jam-enter {
-        animation: gt-page-seven-enter 0.7s
-          cubic-bezier(0.22, 0.75, 0.25, 1) both;
-        transform-origin: center;
-        will-change: transform, opacity;
+      section#PBjdn8MCq6pQBXZt #gt-jam-artwork svg,
+      section#PBjdn8MCq6pQBXZt #gt-jam-artwork svg * {
+        transform-box: fill-box;
+        transform-origin: center center;
+        pointer-events: none;
+      }
+      section#PBjdn8MCq6pQBXZt #gt-jam-artwork {
+        transform-box: fill-box;
+        transform-origin: center center;
+        pointer-events: none;
       }
       @media (max-width: 600px) {
         section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
-          animation-duration: 0.75s;
-          animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
-        }
-        #gt-jam-artwork.gt-jam-enter {
-          animation-duration: 0.75s;
+          animation-duration: 1.5s;
           animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
         }
         @keyframes gt-page-seven-enter {
@@ -481,9 +482,16 @@
           transition: none;
           animation: none !important;
         }
-        #gt-jam-artwork.gt-jam-enter {
-          opacity: 1;
+        section#PBjdn8MCq6pQBXZt #gt-jam-artwork svg,
+        section#PBjdn8MCq6pQBXZt #gt-jam-artwork svg * {
           animation: none !important;
+          transition: none !important;
+        }
+        section#PBjdn8MCq6pQBXZt #gt-jam-artwork {
+          animation: none !important;
+          transition: none !important;
+          opacity: 1 !important;
+          transform: none !important;
         }
         html.gt-locked section#PBwDXltMyPNgj5X8 {
           transition: none;
@@ -924,21 +932,30 @@
               : null;
           var previousTimer = pageEntryTimers.get(inner);
           if (previousTimer) clearTimeout(previousTimer);
+          if (jamArtwork) jamArtwork.style.opacity = "";
           inner.classList.remove("gt-page-enter");
-          if (jamArtwork) jamArtwork.classList.remove("gt-jam-enter");
           void inner.offsetWidth;
           inner.classList.add("gt-page-enter");
-          if (jamArtwork) jamArtwork.classList.add("gt-jam-enter");
-          var duration =
-            parseFloat(getComputedStyle(inner).animationDuration) * 1000;
+          var entryStyle = getComputedStyle(inner);
+          var duration = parseFloat(entryStyle.animationDuration) * 1000;
           var timer = setTimeout(function () {
             if (pageEntryTimers.get(inner) !== timer) return;
             inner.classList.remove("gt-page-enter");
-            if (jamArtwork) jamArtwork.classList.remove("gt-jam-enter");
             pageEntryTimers.delete(inner);
             scheduleFade();
           }, duration + 40);
           pageEntryTimers.set(inner, timer);
+        }
+
+        function isPageSevenVisible(section) {
+          var rect = section.getBoundingClientRect();
+          var viewportHeight =
+            window.innerHeight || document.documentElement.clientHeight;
+          var visibleHeight = Math.max(
+            0,
+            Math.min(rect.bottom, viewportHeight) - Math.max(rect.top, 0),
+          );
+          return visibleHeight / Math.max(rect.height, 1) >= 0.35;
         }
 
         function goToPage(idx, instant) {
@@ -946,12 +963,20 @@
           var wasUnlocked = unlocked;
           if (!unlocked) openMainInvitation();
           var target = Math.max(0, Math.min(sections.length - 1, idx));
+          var targetSection = sections[target];
           updatePager(target);
-          if (sections[target].id === "PBjdn8MCq6pQBXZt") {
-            sections[target].dataset.gtPage7AnimationState = "active";
+          var isVisible = isPageSevenVisible(targetSection);
+          var isPageSeven = targetSection.id === "PBjdn8MCq6pQBXZt";
+          if (isPageSeven && !instant && !isVisible) {
+            targetSection.dataset.gtPage7AnimationState = "inactive";
           }
-          if (target !== 0) animatePageEntry(sections[target]);
-          sections[target].scrollIntoView({
+          if (
+            target !== 0 &&
+            (!isPageSeven || instant || isVisible)
+          ) {
+            animatePageEntry(targetSection);
+          }
+          targetSection.scrollIntoView({
             behavior: instant ? "auto" : "smooth",
             block: "center",
           });
@@ -1128,10 +1153,11 @@
               var active = entry.isIntersecting;
 
               if (sec.id === "PBjdn8MCq6pQBXZt") {
-                var animationState = active ? "active" : "inactive";
+                var animationActive = entry.intersectionRatio >= 0.35;
+                var animationState = animationActive ? "active" : "inactive";
                 if (sec.dataset.gtPage7AnimationState !== animationState) {
                   sec.dataset.gtPage7AnimationState = animationState;
-                  if (active) animatePageEntry(sec);
+                  if (animationActive) animatePageEntry(sec);
                 }
               }
 
@@ -1310,21 +1336,59 @@
             artworkWidth +
             "px;height:" +
             artworkHeight +
-            "px;background:#fcebce";
+            "px;background:#fcebce;opacity:0";
 
-          var image = document.createElement("img");
-          image.src = "_assets/jam.svg";
-          image.alt = "";
-          image.draggable = false;
-          image.style.cssText = "display:block;width:100%;height:100%";
-          artwork.appendChild(image);
           canvas.appendChild(artwork);
-          if (
-            section.dataset.gtPage7AnimationState === "active" ||
-            currentIdx === sections.indexOf(section)
-          ) {
-            animatePageEntry(section);
-          }
+
+          fetch("_assets/jam.svg")
+            .then(function (response) {
+              if (!response.ok) {
+                throw new Error("Unable to load _assets/jam.svg");
+              }
+              return response.text();
+            })
+            .then(function (markup) {
+              var svgDocument = new DOMParser().parseFromString(
+                markup,
+                "image/svg+xml",
+              );
+              var sourceSvg = svgDocument.documentElement;
+              if (
+                !sourceSvg ||
+                sourceSvg.nodeName.toLowerCase() !== "svg" ||
+                svgDocument.querySelector("parsererror")
+              ) {
+                throw new Error("Invalid SVG markup in _assets/jam.svg");
+              }
+
+              var svg = document.importNode(sourceSvg, true);
+              svg.setAttribute("aria-hidden", "true");
+              svg.setAttribute("draggable", "false");
+              svg.style.cssText = "display:block;width:100%;height:100%";
+              artwork.appendChild(svg);
+              if (isPageSevenVisible(section)) animatePageEntry(section);
+            })
+            .catch(function (error) {
+              console.error("Unable to mount page 7 jam SVG inline:", error);
+              var image = document.createElement("img");
+              image.alt = "";
+              image.draggable = false;
+              image.style.cssText = "display:block;width:100%;height:100%";
+              image.addEventListener(
+                "load",
+                function () {
+                  if (isPageSevenVisible(section)) {
+                    animatePageEntry(section);
+                  }
+                },
+                { once: true },
+              );
+              image.addEventListener("error", function () {
+                console.error("Unable to load fallback page 7 jam SVG image.");
+              });
+              image.src = "_assets/jam.svg";
+              artwork.appendChild(image);
+            });
         }
 
         var hashHandled =
