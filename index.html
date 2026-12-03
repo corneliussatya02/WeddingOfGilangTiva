@@ -1149,6 +1149,51 @@
           });
         }
 
+        function installJamArtwork() {
+          var section = document.getElementById("PBjdn8MCq6pQBXZt");
+          var canvas = section && section.querySelector("._8jGYJw");
+          if (!canvas || document.getElementById("gt-jam-artwork")) return;
+
+          var labels = Array.prototype.slice
+            .call(section.querySelectorAll("p"))
+            .filter(function (p) {
+              return p.textContent.trim().toLowerCase() === "resepsi";
+            });
+          var times = Array.prototype.slice
+            .call(section.querySelectorAll("p"))
+            .filter(function (p) {
+              return p.textContent.trim() === "13.00–14.00 WIB";
+            });
+          if (!labels.length || !times.length) return;
+
+          var labelRect = labels[0].getBoundingClientRect();
+          var timeRect = times[0].getBoundingClientRect();
+          var canvasRect = canvas.getBoundingClientRect();
+          var canvasWidth =
+            parseFloat(canvas.style.width) || canvas.offsetWidth;
+          var scale = canvasRect.width / canvasWidth;
+          if (!scale || !isFinite(scale)) return;
+
+          var artwork = document.createElement("div");
+          artwork.id = "gt-jam-artwork";
+          artwork.setAttribute("aria-hidden", "true");
+          artwork.style.cssText =
+            "position:absolute;z-index:1000;pointer-events:none;" +
+            "left:" +
+            ((timeRect.left - canvasRect.left) / scale - 6) +
+            "px;top:" +
+            ((labelRect.top - canvasRect.top) / scale - 10) +
+            "px;width:136px;height:63px;background:#fcebce";
+
+          var image = document.createElement("img");
+          image.src = "assets/jam.png";
+          image.alt = "";
+          image.draggable = false;
+          image.style.cssText = "display:block;width:100%;height:100%";
+          artwork.appendChild(image);
+          canvas.appendChild(artwork);
+        }
+
         var hashHandled =
           !window.location.hash || window.location.hash.length <= 1;
         function wireAll() {
@@ -1183,6 +1228,7 @@
               goToPage(matchIdx >= 0 ? matchIdx : 0, true);
             }
             fitResponsive();
+            installJamArtwork();
             scheduleFade();
           }
 
