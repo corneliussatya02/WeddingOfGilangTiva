@@ -868,31 +868,34 @@
           else window.setTimeout(finishOpening, 3000);
         }
 
+        function animatePageEntry(section) {
+          var inner = section.firstElementChild;
+          if (!inner) return;
+          inner.classList.remove("gt-page-enter");
+          void inner.offsetWidth;
+          inner.classList.add("gt-page-enter");
+          inner.addEventListener("animationend", function onPageEnter(event) {
+            if (
+              event.target !== inner ||
+              event.animationName !== "gt-page-enter"
+            )
+              return;
+            inner.classList.remove("gt-page-enter");
+            inner.removeEventListener("animationend", onPageEnter);
+            scheduleFade();
+          });
+        }
+
         function goToPage(idx, instant) {
           if (!sections.length) return;
           var wasUnlocked = unlocked;
           if (!unlocked) openMainInvitation();
           var target = Math.max(0, Math.min(sections.length - 1, idx));
           updatePager(target);
-          var inner = sections[target].firstElementChild;
-          if (inner && target !== 0) {
-            inner.classList.remove("gt-page-enter");
-            void inner.offsetWidth;
-            inner.classList.add("gt-page-enter");
-            inner.addEventListener("animationend", function onPageEnter(event) {
-              if (
-                event.target !== inner ||
-                event.animationName !== "gt-page-enter"
-              )
-                return;
-              inner.classList.remove("gt-page-enter");
-              inner.removeEventListener("animationend", onPageEnter);
-              scheduleFade();
-            });
-          }
           if (sections[target].id === "PBjdn8MCq6pQBXZt") {
-            animateJamArtwork();
+            sections[target].dataset.gtPage7AnimationState = "active";
           }
+          if (target !== 0) animatePageEntry(sections[target]);
           sections[target].scrollIntoView({
             behavior: instant ? "auto" : "smooth",
             block: "center",
@@ -1068,6 +1071,14 @@
             entries.forEach(function (entry) {
               var sec = entry.target;
               var active = entry.isIntersecting;
+
+              if (sec.id === "PBjdn8MCq6pQBXZt") {
+                var animationState = active ? "active" : "inactive";
+                if (sec.dataset.gtPage7AnimationState !== animationState) {
+                  sec.dataset.gtPage7AnimationState = animationState;
+                  if (active) animatePageEntry(sec);
+                }
+              }
 
               sec.querySelectorAll("video").forEach(function (v) {
                 if (active) {
@@ -1253,22 +1264,6 @@
           image.style.cssText = "display:block;width:100%;height:100%";
           artwork.appendChild(image);
           canvas.appendChild(artwork);
-          animateJamArtwork();
-        }
-
-        function animateJamArtwork() {
-          var artwork = document.getElementById("gt-jam-artwork");
-          if (!artwork) return;
-          if (
-            window.matchMedia &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches
-          ) {
-            artwork.style.animation = "none";
-            return;
-          }
-          artwork.style.animation = "none";
-          void artwork.offsetWidth;
-          artwork.style.animation = "gt-page-enter 0.55s ease-out";
         }
 
         var hashHandled =
