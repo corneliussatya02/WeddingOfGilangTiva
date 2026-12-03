@@ -43,7 +43,6 @@
           // Canva desktop app
           window.ElectronBridge.onPageBuildIdentityReady(json);
         } else {
-          // No native platform detected. Nothing to notify.
         }
       })({
         stack: "export_website",
@@ -281,7 +280,6 @@
         overflow-x: hidden !important;
         -webkit-overflow-scrolling: touch;
       }
-      /* Hide Canva's top "Page 1" navigation header bar on all browsers including iOS Safari */
       ._4KoDHA > div:not(.ZRRuDw),
       .GSyGMg {
         display: none !important;
@@ -311,20 +309,25 @@
         display: none !important;
       }
       html.gt-locked section#PBwDXltMyPNgj5X8 {
+        position: relative !important;
+        z-index: 99999 !important;
         transform-origin: center center;
         will-change: transform, opacity;
         transition:
           transform 3s cubic-bezier(0.22, 1, 0.36, 1),
-          opacity 2.6s ease-out;
+          opacity 0.7s ease-out 2.3s;
       }
       html.gt-locked section#PBwDXltMyPNgj5X8.gt-zoom-out {
-        transform: scale(0.82) translateZ(0) !important;
+        transform: scale(0.76) translateZ(0) !important;
         opacity: 0 !important;
-        visibility: hidden !important;
         pointer-events: none !important;
       }
-
-      /* Keep each page in its own viewport with a small gap before the next page. */
+      html.gt-locked section#PBwDXltMyPNgj5X8.gt-zoom-out * {
+        opacity: 1 !important;
+        visibility: visible !important;
+        animation: none !important;
+        transition: none !important;
+      }
       section.rGeu6w {
         width: 100% !important;
         height: auto !important;
@@ -373,7 +376,6 @@
         padding-bottom: 72px !important;
       }
 
-      /* Gradual scroll-linked opacity transition */
       section.rGeu6w > div {
         opacity: 0;
         transition: opacity 0.22s ease-out;
@@ -392,18 +394,12 @@
       section.rGeu6w > div.gt-page-enter {
         animation: gt-page-enter 0.55s ease-out;
       }
-      section#PBm0lJ9T5BWVnBKM > div.gt-page-zoom-in {
-        animation: gt-page-zoom-in 3s cubic-bezier(0.22, 1, 0.36, 1);
-      }
-      @keyframes gt-page-zoom-in {
-        from {
-          opacity: 0;
-          transform: scale(1.06);
-        }
-        to {
-          opacity: 1;
-          transform: scale(1);
-        }
+      html.gt-opening section.gt-first-page,
+      html.gt-opening section.gt-first-page *,
+      html.gt-opened section.gt-first-page,
+      html.gt-opened section.gt-first-page * {
+        animation: none !important;
+        transition: none !important;
       }
       section#PBwDXltMyPNgj5X8 > div {
         opacity: 1;
@@ -710,8 +706,37 @@
             });
           }
         }
+        var BIRD_VIDEO_SRC =
+          "_assets/video/b9a5f56af3d664f512d8db0b98c740aa.mp4";
+        var birdObserver = null;
+
+        function ensureBirdVideoElement(birdBox) {
+          var existingVideos = birdBox.querySelectorAll(
+            "video:not(.gt-custom-bird)",
+          );
+          existingVideos.forEach(function (v) {
+            v.pause();
+            v.remove();
+          });
+
+          var customVideo = birdBox.querySelector("video.gt-custom-bird");
+          if (customVideo) return customVideo;
+
+          var v = document.createElement("video");
+          v.className = "gt-custom-bird";
+          v.src = BIRD_VIDEO_SRC;
+          v.preload = "auto";
+          v.disablePictureInPicture = true;
+          v.style.cssText =
+            "position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;z-index:5;";
+
+          var innerWrap = birdBox.querySelector(".RDErXw") || birdBox;
+          innerWrap.appendChild(v);
+          return v;
+        }
 
         function playBirdVideo(video) {
+          if (!video) return;
           video.muted = true;
           video.defaultMuted = true;
           video.playsInline = true;
@@ -738,82 +763,48 @@
         }
 
         function scanBirdVideos() {
-          if (unlocked) return;
+          if (unlocked) {
+            if (birdObserver) {
+              birdObserver.disconnect();
+              birdObserver = null;
+            }
+            return;
+          }
+
           var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
           if (!birdBox) return;
-          birdBox.querySelectorAll("video").forEach(playBirdVideo);
+
+          var video = ensureBirdVideoElement(birdBox);
+          playBirdVideo(video);
+
+          if (video && birdObserver) {
+            birdObserver.disconnect();
+            birdObserver = null;
+          }
         }
 
-        ["touchstart", "pointerdown", "click"].forEach(function (eventName) {
-          document.addEventListener(eventName, scanBirdVideos, {
-            passive: true,
-            capture: true,
+        function startBirdWatcher() {
+          scanBirdVideos();
+          if (unlocked || !window.MutationObserver || birdObserver) return;
+
+          var root = document.body || document.documentElement;
+          if (!root) return;
+
+          birdObserver = new MutationObserver(function () {
+            scanBirdVideos();
           });
-        });
-        window.addEventListener("pageshow", scanBirdVideos, { passive: true });
-        document.addEventListener("visibilitychange", function () {
-          if (document.visibilityState === "visible") scanBirdVideos();
-        });
-        document.addEventListener(
-          "click",
-          function (event) {
-            var openButton = document.getElementById("LBCxTSQ68gBnGb3C");
-            if (!openButton || !openButton.contains(event.target)) return;
-            event.preventDefault();
-            event.stopImmediatePropagation();
-            openMainInvitation();
-          },
-          true,
-        );
-
-        function retryVisibleVideoPlayback() {
-          var viewportHeight =
-            (window.visualViewport && window.visualViewport.height) ||
-            window.innerHeight;
-          var birdBox = document.getElementById("LBPBBhV3H1lK4FHM");
-          document
-            .querySelectorAll("section.rGeu6w video")
-            .forEach(function (video) {
-              if (birdBox && birdBox.contains(video)) return;
-              var rect = video.getBoundingClientRect();
-              if (
-                video.paused &&
-                rect.bottom > 0 &&
-                rect.top < viewportHeight
-              ) {
-                video.muted = true;
-                video.removeAttribute("controls");
-                video.controls = false;
-                playVideo(video);
-              }
-            });
+          birdObserver.observe(root, { childList: true, subtree: true });
         }
+
+        if (document.readyState === "loading") {
+          document.addEventListener("DOMContentLoaded", startBirdWatcher, {
+            once: true,
+          });
+        } else {
+          startBirdWatcher();
+        }
+        window.addEventListener("load", startBirdWatcher, { passive: true });
         document.addEventListener("click", retryVisibleVideoPlayback, true);
-
-        function animateFirstPage() {
-          var firstPageInner = sections[0] && sections[0].firstElementChild;
-          if (
-            !firstPageInner ||
-            (window.matchMedia &&
-              window.matchMedia("(prefers-reduced-motion: reduce)").matches)
-          )
-            return;
-          firstPageInner.classList.remove("gt-page-zoom-in");
-          void firstPageInner.offsetWidth;
-          firstPageInner.classList.add("gt-page-zoom-in");
-          firstPageInner.addEventListener(
-            "animationend",
-            function onPageZoomEnd(event) {
-              if (event.animationName !== "gt-page-zoom-in") return;
-              firstPageInner.classList.remove("gt-page-zoom-in");
-              firstPageInner.removeEventListener(
-                "animationend",
-                onPageZoomEnd,
-              );
-              scheduleFade();
-            },
-          );
-        }
 
         function openMainInvitation() {
           if (unlocked) return;
@@ -822,17 +813,9 @@
           var body = document.body;
           var coverSec = document.getElementById("PBwDXltMyPNgj5X8");
           var scroller = document.querySelector(".ZRRuDw");
-          var targetPage = sections[0];
           var reduceMotion =
             window.matchMedia &&
             window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-          var startScroll = scroller ? scroller.scrollTop : 0;
-          var targetScroll =
-            scroller && targetPage
-              ? startScroll +
-                targetPage.getBoundingClientRect().top -
-                scroller.getBoundingClientRect().top
-              : startScroll;
 
           root.classList.add("gt-opening");
           body.classList.add("gt-opening");
@@ -863,22 +846,8 @@
             }, 30);
           }
 
-          if (reduceMotion || !scroller || !targetPage) {
-            finishOpening();
-            return;
-          }
-
-          var startTime = null;
-          function scrollToFirstPage(timestamp) {
-            if (startTime === null) startTime = timestamp;
-            var progress = Math.min((timestamp - startTime) / 3000, 1);
-            var eased = 1 - Math.pow(1 - progress, 3);
-            scroller.scrollTop =
-              startScroll + (targetScroll - startScroll) * eased;
-            if (progress < 1) requestAnimationFrame(scrollToFirstPage);
-            else finishOpening();
-          }
-          requestAnimationFrame(scrollToFirstPage);
+          if (reduceMotion) finishOpening();
+          else window.setTimeout(finishOpening, 3000);
         }
 
         function goToPage(idx, instant) {
@@ -887,7 +856,6 @@
           if (!unlocked) openMainInvitation();
           var target = Math.max(0, Math.min(sections.length - 1, idx));
           updatePager(target);
-          if (wasUnlocked && target === 0) animateFirstPage();
           var inner = sections[target].firstElementChild;
           if (inner && target !== 0) {
             inner.classList.remove("gt-page-enter");
@@ -936,7 +904,6 @@
           }
         });
 
-        // Safari-safe responsive fit: uses CSS transform scale + wrapper height (avoids WebKit CSS zoom bugs on iOS Safari)
         function fitResponsive() {
           var scroller = document.querySelector(".ZRRuDw");
           var visualViewport = window.visualViewport;
@@ -988,7 +955,6 @@
           });
         }
 
-        // Gradual scroll-linked opacity fade + accurate active-page tracking across all screen sizes
         var fadeRaf = 0;
         function updateGradualOpacity() {
           fadeRaf = 0;
@@ -1033,7 +999,6 @@
           });
 
           if (unlocked && bestIdx !== currentIdx) {
-            if (bestIdx === 0 && currentIdx > 0) animateFirstPage();
             updatePager(bestIdx);
           }
         }
@@ -1178,6 +1143,7 @@
             return s.id !== "PBwDXltMyPNgj5X8";
           });
           if (mainFound.length) {
+            mainFound[0].classList.add("gt-first-page");
             sections = mainFound;
             mainFound.forEach(function (sec) {
               sec.querySelectorAll("video").forEach(configureAutoplayVideo);
