@@ -1179,14 +1179,17 @@
           var artworkWidth =
             (timeRect.width / scale) * (viewBoxWidth / 437);
           var artworkHeight = artworkWidth * (viewBoxHeight / viewBoxWidth);
+          var textCenterX = 19.5 + 437 / 2;
+          var columnCenterX =
+            (timeRect.left + timeRect.width / 2 - canvasRect.left) / scale;
           var artwork = document.createElement("div");
           artwork.id = "gt-jam-artwork";
           artwork.setAttribute("aria-hidden", "true");
           artwork.style.cssText =
             "position:absolute;z-index:1000;pointer-events:none;" +
             "left:" +
-            ((timeRect.left - canvasRect.left) / scale -
-              (artworkWidth * 19.5) / viewBoxWidth) +
+            (columnCenterX -
+              (artworkWidth * textCenterX) / viewBoxWidth) +
             "px;top:" +
             ((labelRect.top - canvasRect.top) / scale -
               (artworkHeight * 35.7) / viewBoxHeight) +
@@ -1194,11 +1197,7 @@
             artworkWidth +
             "px;height:" +
             artworkHeight +
-            "px;background:#fcebce;animation:" +
-            (window.matchMedia &&
-            window.matchMedia("(prefers-reduced-motion: reduce)").matches
-              ? "none"
-              : "gt-page-enter 0.55s ease-out");
+            "px;background:#fcebce";
 
           var image = document.createElement("img");
           image.src = "_assets/jam.svg";
