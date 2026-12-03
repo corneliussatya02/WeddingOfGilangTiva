@@ -419,6 +419,38 @@
       section.rGeu6w > div.gt-page-enter {
         animation: gt-page-enter 0.55s ease-out;
       }
+      @keyframes gt-page-seven-enter {
+        from {
+          opacity: 0;
+          transform: translate3d(0, 14px, 0) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translate3d(0, 0, 0) scale(1);
+        }
+      }
+      section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
+        animation: gt-page-seven-enter 0.7s cubic-bezier(0.22, 0.75, 0.25, 1)
+          both;
+        transform-origin: center;
+        will-change: transform, opacity;
+      }
+      @media (max-width: 600px) {
+        section#PBjdn8MCq6pQBXZt > div.gt-page-enter {
+          animation-duration: 0.75s;
+          animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+        }
+        @keyframes gt-page-seven-enter {
+          from {
+            opacity: 0;
+            transform: translate3d(0, 18px, 0) scale(0.92);
+          }
+          to {
+            opacity: 1;
+            transform: translate3d(0, 0, 0) scale(1);
+          }
+        }
+      }
       html.gt-opening section.gt-first-page,
       html.gt-opening section.gt-first-page *,
       html.gt-opened section.gt-first-page,
