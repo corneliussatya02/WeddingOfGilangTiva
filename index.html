@@ -1539,5 +1539,66 @@
       integrity="sha512-gCF71js8FQ9c6KEpQHbwVdwNI21KYV5RqwU9RmVw0GLZTv6zqVFAX2xZl1HoI/Bj2z0wH97+Lp4nw4QjSnO7Cw=="
       nonce="51f00e0e-510f-4078-9be4-da23ea85566b"
     ></script>
+    <audio
+      id="gt-bgm"
+      src="assets/karolina.mp3"
+      preload="auto"
+      loop
+      playsinline
+    ></audio>
+
+    <script>
+      (function () {
+        const audio = document.getElementById("gt-bgm");
+        if (!audio) return;
+
+        audio.loop = true;
+        audio.volume = 0.7;
+
+        let isPlaying = false;
+
+        async function startMusic() {
+          if (isPlaying && !audio.paused) return;
+          try {
+            await audio.play();
+            isPlaying = true;
+            removeFallbackListeners();
+          } catch (err) {
+            if (err.name !== "NotAllowedError" && err.name !== "AbortError") {
+              console.warn("Background music could not start:", err);
+            }
+          }
+        }
+
+        function removeFallbackListeners() {
+          ["pointerdown", "touchstart", "keydown", "scroll"].forEach(
+            (eventName) => {
+              window.removeEventListener(eventName, startMusic, {
+                capture: true,
+              });
+            },
+          );
+        }
+
+        window.addEventListener("DOMContentLoaded", startMusic);
+        window.addEventListener("load", startMusic);
+
+        const openInvitationBtn = document.getElementById(
+          "LBCxTSQ68gBnGb3C",
+        );
+        if (openInvitationBtn) {
+          openInvitationBtn.addEventListener("click", startMusic);
+        }
+
+        ["pointerdown", "touchstart", "keydown", "scroll"].forEach(
+          (eventName) => {
+            window.addEventListener(eventName, startMusic, {
+              capture: true,
+              passive: true,
+            });
+          },
+        );
+      })();
+    </script>
   </body>
 </html>
