@@ -142,7 +142,7 @@
         <label class="field-label" for="guest-name">Your name</label>
         <input
           id="guest-name"
-          name="name"
+          name="nama"
           type="text"
           required
           placeholder="Enter your name"
@@ -175,7 +175,7 @@
         >
         <textarea
           id="guest-msg"
-          name="message"
+          name="ucapan"
           placeholder="Write your wishes..."
         ></textarea>
       </div>
@@ -198,7 +198,7 @@
 
     <script>
       const SHEET_SCRIPT_URL =
-        "https://script.google.com/macros/s/AKfycbwI6MUOgi4RSQY8XPX9jHMlyQUJPokv8eMi1ExWV45qKzGLW7BjhWdlC6cbJnf_4BEW/exec";
+        "https://script.google.com/macros/s/AKfycbxez11LCuqfqXGolm03Q00WvoSkKYfZUqwqTlSQviwgHKtn0UqE6hKDY8u3cigBQG6e/exec";
 
       const nameInput = document.getElementById("guest-name");
       const msgInput = document.getElementById("guest-msg");
@@ -243,9 +243,9 @@
 
         try {
           const payload = new URLSearchParams();
-          payload.append("name", name);
-          payload.append("attendance", attendance);
-          payload.append("message", msg);
+          payload.append("nama", name);
+          payload.append("kehadiran", attendance);
+          payload.append("ucapan", msg);
 
           await fetch(SHEET_SCRIPT_URL, {
             method: "POST",
