@@ -97,7 +97,6 @@
         border: none;
         border-radius: 999px;
         background: #961212;
-        color: #12100e;
         color: #fff5e6;
         font: inherit;
         font-size: 14px;
@@ -107,17 +106,15 @@
           background 0.15s ease,
           transform 0.1s ease;
       }
-      .submit-btn:hover {
+      .submit-btn:hover:not(:disabled) {
         background: #740b0b;
       }
-      .submit-btn:active {
+      .submit-btn:active:not(:disabled) {
         transform: scale(0.98);
       }
-      .note {
-        text-align: center;
-        font-size: 11px;
-        color: #5a4e43;
-        margin-top: -6px;
+      .submit-btn:disabled {
+        opacity: 0.7;
+        cursor: not-allowed;
       }
       .done-box {
         display: none;
@@ -145,6 +142,7 @@
         <label class="field-label" for="guest-name">Your name</label>
         <input
           id="guest-name"
+          name="name"
           type="text"
           required
           placeholder="Enter your name"
@@ -175,11 +173,14 @@
         <label class="field-label" for="guest-msg"
           >LEAVE A MESSAGE FOR THE COUPLE</label
         >
-        <textarea id="guest-msg" placeholder="Write your wishes..."></textarea>
+        <textarea
+          id="guest-msg"
+          name="message"
+          placeholder="Write your wishes..."
+        ></textarea>
       </div>
 
-      <button type="submit" class="submit-btn">RSVP now</button>
-      <p class="note">Confirmation opens WhatsApp with your response.</p>
+      <button type="submit" class="submit-btn" id="submit-btn">RSVP now</button>
     </form>
 
     <div class="done-box" id="done-box">
@@ -196,12 +197,13 @@
     </div>
 
     <script>
-      // Set nomor WhatsApp tujuan RSVP (format internasional tanpa +, contoh: '6281234567890')
-      const RSVP_WA_NUMBER = "6282160609226";
+      const SHEET_SCRIPT_URL =
+        "https://script.google.com/macros/s/AKfycbwI6MUOgi4RSQY8XPX9jHMlyQUJPokv8eMi1ExWV45qKzGLW7BjhWdlC6cbJnf_4BEW/exec";
 
       const nameInput = document.getElementById("guest-name");
       const msgInput = document.getElementById("guest-msg");
       const form = document.getElementById("rsvp-form");
+      const submitBtn = document.getElementById("submit-btn");
       const doneBox = document.getElementById("done-box");
       const doneSummary = document.getElementById("done-summary");
 
@@ -230,25 +232,36 @@
         });
       });
 
-      form.addEventListener("submit", (e) => {
+      form.addEventListener("submit", async (e) => {
         e.preventDefault();
         const name = nameInput.value.trim();
         if (!name) return;
         const msg = msgInput.value.trim();
 
-        const lines = [
-          "RSVP — The Wedding of Gilang & Tiva",
-          `Name: ${name}`,
-          `Attendance: ${attendance}`,
-          msg ? `Message: ${msg}` : null,
-        ].filter(Boolean);
+        submitBtn.disabled = true;
+        submitBtn.textContent = "Sending...";
 
-        const waUrl = `https://wa.me/${RSVP_WA_NUMBER}?text=${encodeURIComponent(lines.join("\n"))}`;
-        window.open(waUrl, "_blank", "noopener");
+        try {
+          const payload = new URLSearchParams();
+          payload.append("name", name);
+          payload.append("attendance", attendance);
+          payload.append("message", msg);
 
-        doneSummary.textContent = `${name} — ${attendance}`;
-        form.style.display = "none";
-        doneBox.style.display = "block";
+          await fetch(SHEET_SCRIPT_URL, {
+            method: "POST",
+            mode: "no-cors",
+            body: payload,
+          });
+
+          doneSummary.textContent = `${name} — ${attendance}`;
+          form.style.display = "none";
+          doneBox.style.display = "block";
+        } catch (err) {
+          alert("Maaf, gagal mengirim RSVP. Silakan coba lagi.");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.textContent = "RSVP now";
+        }
       });
 
       document.getElementById("edit-btn").addEventListener("click", () => {
