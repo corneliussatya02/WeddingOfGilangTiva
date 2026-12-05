@@ -1326,8 +1326,8 @@
               (artworkWidth * artworkTextCenterX) / viewBoxWidth) +
             "px;top:" +
             ((labelRect.top - canvasRect.top) / scale -
-             (artworkHeight * 35.7) / viewBoxHeight +
-             2 / scale) +
+              (artworkHeight * 35.7) / viewBoxHeight +
+              2 / scale) +
             "px;width:" +
             artworkWidth +
             "px;height:" +
@@ -1553,20 +1553,56 @@
         if (!audio) return;
 
         audio.loop = true;
-        audio.volume = 0.7;
+        audio.volume = 0;
 
         let isPlaying = false;
+        let isStarting = false;
+        let fadeFrame = null;
+
+        function fadeIn() {
+          if (fadeFrame !== null) {
+            cancelAnimationFrame(fadeFrame);
+          }
+
+          const startTime = performance.now();
+          const startVol = Math.max(0, Math.min(1, audio.volume));
+          const duration = 2500;
+          const targetVolume = 1.0;
+
+          function updateVolume(now) {
+            const elapsed = Math.max(0, now - startTime);
+            const progress = Math.min(elapsed / duration, 1);
+            const eased = 1 - Math.pow(1 - progress, 2);
+
+            const nextVolume = startVol + (targetVolume - startVol) * eased;
+            audio.volume = Math.max(0, Math.min(1, nextVolume));
+
+            if (progress < 1) {
+              fadeFrame = requestAnimationFrame(updateVolume);
+            } else {
+              audio.volume = Math.max(0, Math.min(1, targetVolume));
+              fadeFrame = null;
+            }
+          }
+
+          fadeFrame = requestAnimationFrame(updateVolume);
+        }
 
         async function startMusic() {
-          if (isPlaying && !audio.paused) return;
+          if ((isPlaying && !audio.paused) || isStarting) return;
+          isStarting = true;
           try {
+            audio.volume = 0;
             await audio.play();
             isPlaying = true;
             removeFallbackListeners();
+            fadeIn();
           } catch (err) {
             if (err.name !== "NotAllowedError" && err.name !== "AbortError") {
               console.warn("Background music could not start:", err);
             }
+          } finally {
+            isStarting = false;
           }
         }
 
@@ -1580,12 +1616,11 @@
           );
         }
 
+        startMusic();
         window.addEventListener("DOMContentLoaded", startMusic);
         window.addEventListener("load", startMusic);
 
-        const openInvitationBtn = document.getElementById(
-          "LBCxTSQ68gBnGb3C",
-        );
+        const openInvitationBtn = document.getElementById("LBCxTSQ68gBnGb3C");
         if (openInvitationBtn) {
           openInvitationBtn.addEventListener("click", startMusic);
         }
