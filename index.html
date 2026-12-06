@@ -855,6 +855,11 @@
             if (!openButton || !openButton.contains(event.target)) return;
             event.preventDefault();
             event.stopImmediatePropagation();
+
+            if (typeof window.startInvitationMusic === "function") {
+              window.startInvitationMusic();
+            }
+
             if (typeof openMainInvitation === "function") {
               openMainInvitation();
             }
@@ -1550,8 +1555,7 @@
     <script>
       (function () {
         const audio = document.getElementById("gt-bgm");
-        const openInvitationBtn = document.getElementById("LBCxTSQ68gBnGb3C");
-        if (!audio || !openInvitationBtn) return;
+        if (!audio) return;
 
         audio.loop = true;
         audio.volume = 0;
@@ -1606,7 +1610,7 @@
           }
         }
 
-        openInvitationBtn.addEventListener("click", startMusicOnOpen);
+        window.startInvitationMusic = startMusicOnOpen;
       })();
     </script>
   </body>
