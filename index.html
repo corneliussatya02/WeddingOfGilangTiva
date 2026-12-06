@@ -1558,40 +1558,58 @@
         if (!audio) return;
 
         audio.loop = true;
-        audio.volume = 0;
 
+        let audioCtx = null;
+        let gainNode = null;
+        let sourceNode = null;
         let isStarting = false;
         let fadeFrame = null;
 
-        function fadeIn() {
+        function setupAudioGraph() {
+          if (audioCtx) return;
+          const AudioContextClass =
+            window.AudioContext || window.webkitAudioContext;
+          if (!AudioContextClass) return;
+
+          audioCtx = new AudioContextClass();
+          gainNode = audioCtx.createGain();
+          gainNode.gain.value = 0.0001;
+
+          sourceNode = audioCtx.createMediaElementSource(audio);
+          sourceNode.connect(gainNode);
+          gainNode.connect(audioCtx.destination);
+        }
+
+        function fadeInGain() {
+          if (!audioCtx || !gainNode) return;
           if (fadeFrame !== null) {
             cancelAnimationFrame(fadeFrame);
           }
 
           const startTime = performance.now();
-          const startVol = Math.max(0, Math.min(1, audio.volume));
           const duration = 4500;
-          const targetVolume = 0.85;
+          const minGain = 0.0001;
+          const maxGain = 0.85;
 
-          function updateVolume(now) {
+          gainNode.gain.setValueAtTime(minGain, audioCtx.currentTime);
+
+          function step(now) {
             const elapsed = Math.max(0, now - startTime);
             const progress = Math.min(elapsed / duration, 1);
 
-            // Kurva ease-in kubik: pelan di awal, halus menanjak ke akhir
-            const eased = Math.pow(progress, 4);
-
-            const nextVolume = startVol + (targetVolume - startVol) * eased;
-            audio.volume = Math.max(0, Math.min(1, nextVolume));
+            // Kurva eksponensial halus: sangat pelan di awal, naik bertahap ke akhir
+            const curved = minGain * Math.pow(maxGain / minGain, progress);
+            gainNode.gain.setValueAtTime(curved, audioCtx.currentTime);
 
             if (progress < 1) {
-              fadeFrame = requestAnimationFrame(updateVolume);
+              fadeFrame = requestAnimationFrame(step);
             } else {
-              audio.volume = Math.max(0, Math.min(1, targetVolume));
+              gainNode.gain.setValueAtTime(maxGain, audioCtx.currentTime);
               fadeFrame = null;
             }
           }
 
-          fadeFrame = requestAnimationFrame(updateVolume);
+          fadeFrame = requestAnimationFrame(step);
         }
 
         async function startMusicOnOpen() {
@@ -1599,10 +1617,15 @@
           isStarting = true;
 
           try {
+            setupAudioGraph();
+            if (audioCtx && audioCtx.state === "suspended") {
+              await audioCtx.resume();
+            }
+
+            audio.volume = 1;
             audio.currentTime = 0;
-            audio.volume = 0;
             await audio.play();
-            fadeIn();
+            fadeInGain();
           } catch (err) {
             if (err.name !== "NotAllowedError" && err.name !== "AbortError") {
               console.warn("Background music could not start:", err);
