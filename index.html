@@ -1550,12 +1550,12 @@
     <script>
       (function () {
         const audio = document.getElementById("gt-bgm");
-        if (!audio) return;
+        const openInvitationBtn = document.getElementById("LBCxTSQ68gBnGb3C");
+        if (!audio || !openInvitationBtn) return;
 
         audio.loop = true;
         audio.volume = 0;
 
-        let isPlaying = false;
         let isStarting = false;
         let fadeFrame = null;
 
@@ -1566,7 +1566,7 @@
 
           const startTime = performance.now();
           const startVol = Math.max(0, Math.min(1, audio.volume));
-          const duration = 4000;
+          const duration = 4500;
           const targetVolume = 1.0;
 
           function updateVolume(now) {
@@ -1588,14 +1588,14 @@
           fadeFrame = requestAnimationFrame(updateVolume);
         }
 
-        async function startMusic() {
-          if ((isPlaying && !audio.paused) || isStarting) return;
+        async function startMusicOnOpen() {
+          if (isStarting) return;
           isStarting = true;
+
           try {
+            audio.currentTime = 0;
             audio.volume = 0;
             await audio.play();
-            isPlaying = true;
-            removeFallbackListeners();
             fadeIn();
           } catch (err) {
             if (err.name !== "NotAllowedError" && err.name !== "AbortError") {
@@ -1606,33 +1606,7 @@
           }
         }
 
-        function removeFallbackListeners() {
-          ["pointerdown", "touchstart", "keydown", "scroll"].forEach(
-            (eventName) => {
-              window.removeEventListener(eventName, startMusic, {
-                capture: true,
-              });
-            },
-          );
-        }
-
-        startMusic();
-        window.addEventListener("DOMContentLoaded", startMusic);
-        window.addEventListener("load", startMusic);
-
-        const openInvitationBtn = document.getElementById("LBCxTSQ68gBnGb3C");
-        if (openInvitationBtn) {
-          openInvitationBtn.addEventListener("click", startMusic);
-        }
-
-        ["pointerdown", "touchstart", "keydown", "scroll"].forEach(
-          (eventName) => {
-            window.addEventListener(eventName, startMusic, {
-              capture: true,
-              passive: true,
-            });
-          },
-        );
+        openInvitationBtn.addEventListener("click", startMusicOnOpen);
       })();
     </script>
   </body>
