@@ -1571,14 +1571,14 @@
           const startTime = performance.now();
           const startVol = Math.max(0, Math.min(1, audio.volume));
           const duration = 4500;
-          const targetVolume = 0.9;
+          const targetVolume = 0.85;
 
           function updateVolume(now) {
             const elapsed = Math.max(0, now - startTime);
             const progress = Math.min(elapsed / duration, 1);
 
             // Kurva ease-in kubik: pelan di awal, halus menanjak ke akhir
-            const eased = Math.pow(progress, 3);
+            const eased = Math.pow(progress, 4);
 
             const nextVolume = startVol + (targetVolume - startVol) * eased;
             audio.volume = Math.max(0, Math.min(1, nextVolume));
